@@ -46,11 +46,13 @@ func _tick_systems(delta: float) -> void:
 	var direction: Vector3 = -_muzzle.global_basis.z
 	if command.primary and _reload <= 0.0:
 		if VehicleArsenal.fire(self, _muzzle.global_position, direction, VehicleArsenal.Shot.SHELL):
+			play_fire_animation()
 			_reload = 2.2
 			_recoil = 0.24
 			apply_impulse(-direction * mass * 0.39, _muzzle.global_position - global_position)
 	if command.secondary and _coax <= 0.0:
 		if VehicleArsenal.fire(self, _muzzle.global_position + _turret.global_basis.x * 0.27, direction, VehicleArsenal.Shot.GUN):
+			play_fire_animation()
 			_coax = 0.13
 
 

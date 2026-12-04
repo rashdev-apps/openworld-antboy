@@ -27,6 +27,12 @@ var _indices: Dictionary[StringName, int] = {}
 var _rests: Dictionary[StringName, Quaternion] = {}
 var _axes: Dictionary[StringName, Vector3] = {}
 var _stride: float = 0.0
+var _anim: AnimationPlayer
+var _clip: StringName = &""
+var _clip_ready: bool = false
+
+const LOOPING_CLIPS: Array[StringName] = [&"idle", &"walk", &"run", &"climb", &"carry"]
+const REQUIRED_CLIPS: Array[StringName] = [&"idle", &"walk", &"run", &"jump", &"attack"]
 
 
 func _ready() -> void:
@@ -41,6 +47,25 @@ func _ready() -> void:
 		_rests[bone_name] = _skeleton.get_bone_pose_rotation(index)
 		_axes[bone_name] = (_skeleton.get_bone_global_rest(index).basis.inverse() * Vector3.RIGHT).normalized()
 	_build_physical_bones()
+	_bind_animation()
+
+
+func _bind_animation() -> void:
+	var players: Array[Node] = find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	_anim = players[0] as AnimationPlayer
+	AnimationPaths.repair(_anim)
+	for clip: StringName in REQUIRED_CLIPS:
+		if not _anim.has_animation(clip):
+			push_warning("Antboy animation clip missing: %s" % clip)
+			_anim = null
+			return
+	for clip: StringName in LOOPING_CLIPS:
+		if _anim.has_animation(clip):
+			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_clip_ready = true
+	_play_clip(&"idle", 0.0)
 
 
 func _build_physical_bones() -> void:
@@ -83,6 +108,59 @@ func animate_pose(
 ) -> void:
 	if _skeleton == null or ragdoll_active:
 		return
+	if _clip_ready:
+		_drive_clips(velocity, up, size, climbing, grounded, attack, holding, delta)
+		return
+	_animate_procedural(velocity, up, size, climbing, grounded, attack, holding, delta)
+
+
+func _drive_clips(
+	velocity: Vector3, up: Vector3, size: float, climbing: bool, grounded: bool,
+	attack: float, holding: bool, _delta: float
+) -> void:
+	if not is_instance_valid(_anim):
+		return
+	var speed: float = velocity.slide(up).length()
+	var scaled_speed: float = speed / pow(maxf(size, 0.05), 0.35)
+	var on_wall: bool = up.dot(Vector3.UP) < 0.55
+	var wanted: StringName = &"idle"
+	if climbing or on_wall:
+		wanted = &"climb"
+	elif not grounded:
+		wanted = &"jump"
+	elif attack > 0.035:
+		wanted = &"attack"
+	elif holding:
+		wanted = &"carry"
+	elif scaled_speed > 5.2:
+		wanted = &"run"
+	elif scaled_speed > 0.22:
+		wanted = &"walk"
+
+	if wanted != _clip:
+		_play_clip(wanted, 0.06 if wanted == &"attack" else 0.18)
+
+	match wanted:
+		&"walk":
+			_anim.speed_scale = clampf(scaled_speed / 2.1, 0.55, 1.65)
+		&"run":
+			_anim.speed_scale = clampf(scaled_speed / 5.6, 0.7, 1.5)
+		&"climb":
+			_anim.speed_scale = clampf(0.8 + scaled_speed * 0.06, 0.6, 1.4)
+		_:
+			_anim.speed_scale = 1.0
+
+
+func _play_clip(clip: StringName, blend: float) -> void:
+	_clip = clip
+	_anim.speed_scale = 1.0
+	_anim.play(clip, blend)
+
+
+func _animate_procedural(
+	velocity: Vector3, up: Vector3, size: float, climbing: bool, grounded: bool,
+	attack: float, holding: bool, delta: float
+) -> void:
 	var intensity: float = clampf(velocity.slide(up).length() / (5.2 * pow(size, 0.35)), 0.0, 1.0)
 	_stride += delta * (4.7 + 7.1 * intensity)
 	var stride: float = sin(_stride) * intensity if climbing or grounded else 0.0
@@ -101,6 +179,12 @@ func animate_pose(
 
 func animate_vehicle_access(progress: float, tall_chassis: bool, delta: float) -> void:
 	if _skeleton == null or ragdoll_active:
+		return
+	if _clip_ready and is_instance_valid(_anim) and _anim.has_animation(&"climb"):
+		if _clip != &"climb":
+			_play_clip(&"climb", 0.08)
+		_anim.speed_scale = 0.0
+		_anim.seek(clampf(progress, 0.0, 1.0) * _anim.get_animation(&"climb").length, true)
 		return
 	var step: float = sin(PI * clampf(progress, 0.0, 1.0))
 	var reach: float = step * (1.15 if tall_chassis else 0.68)
@@ -127,6 +211,8 @@ func _pose(bone_name: StringName, angle: float, delta: float) -> void:
 func ragdoll_start(push: Vector3) -> bool:
 	if _simulator == null or _pelvis == null:
 		return false
+	if is_instance_valid(_anim):
+		_anim.pause()
 	_simulator.active = true
 	_simulator.influence = 1.0
 	_simulator.physical_bones_start_simulation()
@@ -150,3 +236,6 @@ func ragdoll_stop() -> void:
 		_simulator.physical_bones_stop_simulation()
 		_simulator.active = false
 		_simulator.influence = 1.0
+	_clip = &""
+	if is_instance_valid(_anim):
+		_anim.speed_scale = 1.0

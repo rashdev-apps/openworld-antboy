@@ -62,6 +62,7 @@ func _tick_systems(delta: float) -> void:
 		if aim.dot(forward) < 0.45:
 			aim = forward
 		if VehicleArsenal.fire(self, _gun.global_position, aim, VehicleArsenal.Shot.GUN):
+			play_fire_animation()
 			_fire_wait = 0.21
 	var forward_speed: float = linear_velocity.dot(-global_basis.z)
 	_spin = wrapf(_spin + forward_speed / wheel_radius * delta, -PI, PI)

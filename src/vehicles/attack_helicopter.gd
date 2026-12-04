@@ -20,6 +20,26 @@ var _gun_wait: float = 0.0
 var _rocket_wait: float = 0.0
 var _scan_wait: float = 0.0
 var _lock_target: AntboyTarget
+var _rotor_player: AnimationPlayer
+var _use_rotor_clip: bool = false
+
+
+func _ready() -> void:
+	super._ready()
+	var source: AnimationPlayer = animation_player()
+	if source == null or not source.has_animation(&"rotor_spin"):
+		return
+	_rotor_player = AnimationPlayer.new()
+	_rotor_player.name = "RotorAnimation"
+	# The copied track paths are relative to the source player's parent (Visual).
+	source.get_parent().add_child(_rotor_player)
+	var library: AnimationLibrary = source.get_animation_library("").duplicate(true) as AnimationLibrary
+	_rotor_player.add_animation_library("", library)
+	var clip: Animation = _rotor_player.get_animation(&"rotor_spin")
+	clip.loop_mode = Animation.LOOP_LINEAR
+	_rotor_player.play(&"rotor_spin")
+	_rotor_player.speed_scale = 0.0
+	_use_rotor_clip = true
 
 
 func _integrate_forces(physics: PhysicsDirectBodyState3D) -> void:
@@ -59,8 +79,11 @@ func _integrate_forces(physics: PhysicsDirectBodyState3D) -> void:
 func _tick_systems(delta: float) -> void:
 	var active: bool = has_controls()
 	_rotor_speed = move_toward(_rotor_speed, 31.0 if active else 0.0, delta * 16.0)
-	_main.rotate_y(delta * _rotor_speed)
-	_tail.rotate_x(delta * _rotor_speed * 1.8)
+	if _use_rotor_clip and is_instance_valid(_rotor_player):
+		_rotor_player.speed_scale = _rotor_speed / TAU
+	else:
+		_main.rotate_y(delta * _rotor_speed)
+		_tail.rotate_x(delta * _rotor_speed * 1.8)
 	_main_blur.visible = _rotor_speed > 21.0
 	_tail_blur.visible = _rotor_speed > 21.0
 	_gun_wait = maxf(0.0, _gun_wait - delta)
@@ -77,9 +100,11 @@ func _tick_systems(delta: float) -> void:
 		if forward.dot(direction) < 0.70:
 			direction = forward
 		if VehicleArsenal.fire(self, _gun.global_position, direction, VehicleArsenal.Shot.GUN):
+			play_fire_animation()
 			_gun_wait = 0.095
 	if command.secondary and _rocket_wait <= 0.0 and locked_target != null:
 		if VehicleArsenal.fire(self, _rockets.global_position, -global_basis.z, VehicleArsenal.Shot.MISSILE, locked_target):
+			play_fire_animation()
 			_rocket_wait = 1.85
 
 

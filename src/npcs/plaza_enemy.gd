@@ -23,6 +23,10 @@ var _strike_at: Vector3
 var _last_seen: Vector3
 var _side: float = 1.0
 var _visible_active: bool
+var _anim: AnimationPlayer
+var _clip: StringName = &""
+var _animation_ready: bool
+var _attack_remaining: float
 
 func bind_player(player: Antboy, fleet: VehicleDirector) -> void:
 	_player = player
@@ -34,12 +38,44 @@ func _ready() -> void:
 	add_child(_visual)
 	for part: String in ["Leg_L", "Leg_R", "Arm_L", "Arm_R"]:
 		_limbs.append(_visual.find_child(part, true, false) as Node3D)
+	_bind_animation()
 	receiver.damaged.connect(_hit_reaction)
 	receiver.depleted.connect(_fall)
 	_set_readout()
 	set_physics_process(false)
 	_visible_active = false
 	_disable_for_pool()
+
+
+func _bind_animation() -> void:
+	var players: Array[Node] = _visual.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	_anim = players[0] as AnimationPlayer
+	AnimationPaths.repair(_anim)
+	for clip: StringName in [&"idle", &"walk", &"run"]:
+		if not _anim.has_animation(clip):
+			return
+		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_animation_ready = true
+	_play_clip(&"idle", 0.0)
+
+
+func _play_clip(clip: StringName, blend: float) -> void:
+	if _clip == clip:
+		return
+	_clip = clip
+	_anim.play(clip, blend)
+
+
+func _play_attack(duration: float) -> void:
+	if not _animation_ready or not _anim.has_animation(&"attack"):
+		return
+	_attack_remaining = duration
+	_clip = &"attack"
+	var clip_length: float = _anim.get_animation(&"attack").length
+	_anim.speed_scale = clampf(clip_length / maxf(duration, 0.1), 0.6, 1.6)
+	_anim.play(&"attack", 0.06)
 
 
 func deploy(at: Vector3, style: Role, tougher: bool) -> void:
@@ -52,7 +88,12 @@ func deploy(at: Vector3, style: Role, tougher: bool) -> void:
 	rotation = Vector3.ZERO
 	_visual.rotation = Vector3.ZERO
 	_windup = 0.0
+	_attack_remaining = 0.0
 	_side = 1.0
+	_clip = &""
+	if _animation_ready and is_instance_valid(_anim):
+		_anim.speed_scale = 1.0
+		_play_clip(&"idle", 0.0)
 	_last_seen = _player.global_position
 	_visible_active = true
 	collision_layer = 8
@@ -141,6 +182,7 @@ func _has_sight() -> bool:
 
 func _start_attack() -> void:
 	_windup = .84 if role == Role.SPITTER else .57
+	_play_attack(_windup)
 	_readout.text = "DODGE" if role == Role.SPITTER else "!"
 	_readout.modulate = Color(1.0, .67, .25)
 	if role == Role.SPITTER:
@@ -169,7 +211,12 @@ func _strike() -> void:
 func _cancel_attack() -> void:
 	if _windup > 0.0:
 		_windup = 0.0
+		_attack_remaining = 0.0
 		_cooldown = maxf(.4, _cooldown)
+		if _animation_ready and is_instance_valid(_anim):
+			_anim.speed_scale = 1.0
+			_clip = &""
+			_play_clip(&"idle", 0.14)
 		_telegraph.hide()
 		_set_readout()
 
@@ -182,6 +229,9 @@ func _hit_reaction(_damage: float) -> void:
 func _fall() -> void:
 	if _visible_active:
 		_visible_active = false
+		_attack_remaining = 0.0
+		if is_instance_valid(_anim):
+			_anim.stop()
 		_disable_for_pool.call_deferred()
 		defeated.emit()
 
@@ -198,6 +248,23 @@ func _set_readout() -> void:
 
 func _animate(delta: float) -> void:
 	var speed: float = get_real_velocity().slide(Vector3.UP).length()
+	if _animation_ready and is_instance_valid(_anim):
+		if _attack_remaining > 0.0:
+			_attack_remaining = maxf(0.0, _attack_remaining - delta)
+			return
+		var wanted: StringName = &"idle"
+		if speed > 2.55:
+			wanted = &"run"
+		elif speed > 0.18:
+			wanted = &"walk"
+		if _clip != wanted:
+			_anim.speed_scale = 1.0
+			_play_clip(wanted, 0.18)
+		if wanted == &"run":
+			_anim.speed_scale = clampf(speed / 3.65, 0.8, 1.4)
+		elif wanted == &"walk":
+			_anim.speed_scale = clampf(speed / 2.6, 0.7, 1.45)
+		return
 	_step += delta * speed * 4.3
 	var swing: float = sin(_step) * minf(.64, speed * .23)
 	for index: int in _limbs.size():

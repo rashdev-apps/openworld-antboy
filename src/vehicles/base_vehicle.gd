@@ -30,6 +30,12 @@ var access_pose: float = 0.0
 var left_access: bool = true
 var _impact_cooldown: float = 0.0
 var _sound_enabled: bool
+var _anim: AnimationPlayer
+var _anim_clip: StringName = &""
+var _fire_animation: float = 0.0
+
+const TURRET_NODES: Array[String] = ["TankTurret", "TankBarrel"]
+const ROTOR_NODES: Array[String] = ["MainRotor", "TailRotor"]
 
 
 func _ready() -> void:
@@ -44,6 +50,85 @@ func _ready() -> void:
 	receiver.depleted.connect(_wreck)
 	receiver.restored.connect(_restore_effects)
 	body_entered.connect(_vehicle_contact)
+	_bind_animation()
+
+
+func _bind_animation() -> void:
+	var players: Array[Node] = find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	_anim = players[0] as AnimationPlayer
+	AnimationPaths.repair(_anim)
+	_prune_animation_tracks()
+	for clip: StringName in [&"idle_engine", &"move"]:
+		if _anim.has_animation(clip):
+			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	if _anim.has_animation(&"idle_engine"):
+		_anim_clip = &"idle_engine"
+		_anim.play(_anim_clip)
+
+
+func _prune_animation_tracks() -> void:
+	match kind:
+		Kind.TANK:
+			_prune_exclusive_tracks(&"turret_aim", TURRET_NODES)
+		Kind.HELICOPTER:
+			_prune_exclusive_tracks(&"rotor_spin", ROTOR_NODES)
+
+
+## Godot's glTF importer copies every non-skinned track into every clip. Keep
+## gameplay-driven nodes (turret, rotors) out of clips that would fight the
+## procedural code, and keep their own clip limited to them.
+func _prune_exclusive_tracks(exclusive_clip: StringName, node_names: Array[String]) -> void:
+	for clip: StringName in _anim.get_animation_list():
+		var animation: Animation = _anim.get_animation(clip)
+		var keep_related: bool = clip == exclusive_clip
+		for index: int in range(animation.get_track_count() - 1, -1, -1):
+			var related: bool = _track_targets(animation.track_get_path(index), node_names)
+			if related != keep_related:
+				animation.remove_track(index)
+
+
+func _track_targets(path: NodePath, node_names: Array[String]) -> bool:
+	var target: String = str(path)
+	var slash: int = target.rfind("/")
+	if slash >= 0:
+		target = target.substr(slash + 1)
+	var colon: int = target.find(":")
+	if colon >= 0:
+		target = target.substr(0, colon)
+	return node_names.has(target)
+
+
+func animation_player() -> AnimationPlayer:
+	return _anim
+
+
+func play_fire_animation() -> void:
+	if _anim == null or not _anim.has_animation(&"fire"):
+		return
+	_fire_animation = 0.42
+	_anim_clip = &"fire"
+	_anim.speed_scale = 1.0
+	_anim.play(&"fire", 0.04)
+
+
+func _update_animation(delta: float) -> void:
+	if _anim == null:
+		return
+	_fire_animation = maxf(0.0, _fire_animation - delta)
+	if _fire_animation > 0.0:
+		return
+	var moving: bool = has_controls() and (
+		absf(command.throttle) > 0.04 or absf(command.steering) > 0.04
+		or absf(command.yaw) > 0.04 or absf(command.collective) > 0.04
+		or linear_velocity.length() > 2.0)
+	var wanted: StringName = &"move" if moving and _anim.has_animation(&"move") else &"idle_engine"
+	if wanted != _anim_clip:
+		_anim_clip = wanted
+		_anim.play(wanted, 0.2)
+	_anim.speed_scale = clampf(0.85 + linear_velocity.length() * 0.03, 0.85, 1.6) \
+		if wanted == &"move" else 1.0
 
 
 func _physics_process(delta: float) -> void:
@@ -52,6 +137,7 @@ func _physics_process(delta: float) -> void:
 	if not held and global_position.y < -28.0 and state in [State.PARKED, State.WRECKED]:
 		reset_prop()
 	_tick_systems(delta)
+	_update_animation(delta)
 	_update_engine(delta)
 	if state in [State.AI, State.DRIVEN] and not is_instance_valid(pilot):
 		release_pilot()

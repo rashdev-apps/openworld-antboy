@@ -13,6 +13,9 @@ var _blocked: float
 var _flee_time: float
 var _flee_direction: Vector3
 var _limbs: Array[Node3D] = []
+var _anim: AnimationPlayer
+var _clip: StringName = &""
+var _animation_ready: bool
 
 
 func _ready() -> void:
@@ -21,7 +24,44 @@ func _ready() -> void:
 	add_child(visual)
 	for pivot: String in ["Leg_L", "Leg_R", "Arm_L", "Arm_R"]:
 		_limbs.append(visual.find_child(pivot, true, false) as Node3D)
+	_bind_animation(visual)
 	_wait = pace - 0.75
+
+
+func _bind_animation(visual: Node3D) -> void:
+	var players: Array[Node] = visual.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		return
+	_anim = players[0] as AnimationPlayer
+	AnimationPaths.repair(_anim)
+	for clip: StringName in [&"idle", &"walk", &"run"]:
+		if not _anim.has_animation(clip):
+			return
+		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_animation_ready = true
+	_play_clip(&"idle", 0.0)
+
+
+func _play_clip(clip: StringName, blend: float) -> void:
+	if _clip == clip:
+		return
+	_clip = clip
+	_anim.play(clip, blend)
+
+
+func _drive_animation(speed: float) -> void:
+	var wanted: StringName = &"idle"
+	if speed > 2.35:
+		wanted = &"run"
+	elif speed > 0.18:
+		wanted = &"walk"
+	_play_clip(wanted, 0.18)
+	if wanted == &"run":
+		_anim.speed_scale = clampf(speed / 3.3, 0.8, 1.4)
+	elif wanted == &"walk":
+		_anim.speed_scale = clampf(speed / pace, 0.65, 1.5)
+	else:
+		_anim.speed_scale = 1.0
 
 
 func flee_from(point: Vector3) -> void:
@@ -57,6 +97,9 @@ func _physics_process(delta: float) -> void:
 
 	var walking_speed: float = get_real_velocity().slide(Vector3.UP).length()
 	_blocked = _blocked + delta if walking_speed < 0.18 and wanted != Vector3.ZERO else 0.0
+	if _animation_ready and is_instance_valid(_anim):
+		_drive_animation(walking_speed)
+		return
 	_stride += delta * walking_speed * 4.8
 	var swing: float = sin(_stride) * clampf(walking_speed * 0.29, 0.0, 0.53)
 	for i: int in _limbs.size():
