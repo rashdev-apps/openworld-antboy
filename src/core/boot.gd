@@ -10,7 +10,7 @@ const MODELS: Array[PackedScene] = [
 	preload("res://assets/models/helicopter.glb"),
 ]
 const DESCRIPTIONS: Array[String] = [
-	"Segmented copper armor, a swept helmet, and amber compound optics.",
+	"Athletic human tactical suit with copper armor, ant helmet, and amber compound optics.",
 	"Low-slung bodywork with flared wheel arches and a wraparound canopy.",
 	"Sloped armor over heavy tracks and a low-profile turret.",
 	"Tandem cockpit with a swept tail and four-blade main rotor.",
@@ -19,17 +19,19 @@ const MODEL_NAMES: Array[String] = ["Antboy", "Street Coupe", "Battle Tank", "At
 const SUBTITLES: Array[String] = ["FIELD SUIT", "GROUND VEHICLE", "TRACKED VEHICLE", "ROTORCRAFT"]
 const MODEL_YAWS: Array[float] = [-0.26, 0.09, 0.26, 0.33]
 const FRAMING: Array[Vector3] = [
-	Vector3(1.065, 3.97, 0.89),
-	Vector3(0.78, 7.42, 1.37),
-	Vector3(1.18, 10.55, 1.98),
-	Vector3(1.35, 14.55, 2.57),
+	Vector3(1.065, 3.45, 0.72),
+	Vector3(0.72, 5.90, 1.10),
+	Vector3(1.05, 8.40, 1.55),
+	Vector3(1.20, 11.20, 2.00),
 ]
+const SHADOW_SCALES: Array[float] = [0.22, 0.58, 0.82, 0.90]
 const UI_SOUND: AudioStream = preload("res://assets/audio/selection.wav")
 
 @onready var _model_pivot: Node3D = %ModelPivot
 @onready var _camera: Camera3D = %InspectionCamera
 @onready var _chunk_root: Node3D = %Chunks
 @onready var _sun: DirectionalLight3D = %KeyLight
+@onready var _contact_shadow: MeshInstance3D = %ContactShadow
 @onready var _orbit_surface: Control = %OrbitSurface
 @onready var _safe_content: Control = %SafeContent
 @onready var _subject: Label = %Subject
@@ -129,6 +131,7 @@ func _select_model(index: int) -> void:
 		_model_pivot.remove_child(_model)
 		_model.queue_free()
 	_selection = index
+	_contact_shadow.scale = Vector3(SHADOW_SCALES[index], 1.0, SHADOW_SCALES[index])
 	_yaw = MODEL_YAWS[index]
 	_yaw_target = _yaw
 	_model_pivot.rotation.y = _yaw
@@ -153,7 +156,7 @@ func _frame_camera() -> void:
 	var aspect: float = viewport_size.x / maxf(1.0, viewport_size.y)
 	var narrow_adjustment: float = clampf(1.78 / aspect, 1.0, 1.24)
 	var aim: Vector3 = Vector3(0.0, framing.x, 0.0)
-	var elevation: float = 0.12 if _selection == 0 else 0.29
+	var elevation: float = 0.12 if _selection == 0 else 0.20
 	var direction: Vector3 = Vector3(0.57, elevation, -0.81).normalized()
 	_camera.position = aim + direction * framing.y * narrow_adjustment
 	_camera.look_at(aim, Vector3.UP)

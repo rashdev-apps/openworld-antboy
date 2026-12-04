@@ -94,16 +94,23 @@ func stop_vehicle_follow() -> void:
 	camera.v_offset = 0.0
 
 
-func follow_vehicle(anchor: Vector3, heading: Vector3, distance: float, delta: float) -> void:
-	var weight: float = 1.0 - exp(-delta * 5.7)
+func follow_vehicle(
+	anchor: Vector3, heading: Vector3, distance: float, delta: float,
+	speed: float = 0.0, boosting: bool = false
+) -> void:
+	var weight: float = 1.0 - exp(-delta * 7.5)
 	reorient(Vector3.UP, heading)
 	_frame = _frame.slerp(_target_frame, weight).orthonormalized()
 	global_position = global_position.lerp(anchor, weight)
 	basis = _frame
+	if speed > 1.8:
+		_yaw = lerp_angle(_yaw, 0.0, 1.0 - exp(-delta * 1.15))
 	_yaw_node.rotation.y = _yaw
 	_pitch_node.rotation.x = _pitch
 	_arm.position.x = lerpf(_arm.position.x, 0.0, weight)
 	_arm.spring_length = lerpf(_arm.spring_length, distance, weight)
+	var target_fov: float = 71.0 + clampf(speed * 0.24, 0.0, 6.0) + (3.5 if boosting else 0.0)
+	camera.fov = lerpf(camera.fov, target_fov, weight)
 	_shake = move_toward(_shake, 0.0, delta * 3.6)
 	var clock: float = float(Time.get_ticks_msec()) * 0.09
 	camera.h_offset = sin(clock) * _shake * 0.14

@@ -9,35 +9,50 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "models"
+# Stylised "copper beetle" art direction: warm oxidised metal against cool
+# graphite undersuit, with amber optics that read at night. Values are authored
+# in sRGB hex; `material()` converts them to linear for the glTF exporter.
 PALETTE = {
-    "Copper": ("8C432E", 0.38, 0.43),
-    "Steel": ("34434D", 0.32, 0.55),
-    "Titanium": ("997A54", 0.38, 0.48),
-    "Visor": ("E79036", 0.17, 0.32),
-    "Ceramic": ("CFD0BF", 0.24, 0.36),
-    "CarPaint": ("AC502F", 0.35, 0.36),
-    "MilitaryGreen": ("49594F", 0.18, 0.55),
-    "AircraftGray": ("425867", 0.32, 0.43),
-    "StopLamp": ("F53B25", 0.15, 0.38),
-    "WarmLight": ("ED9B55", 0.0, 0.42),
-    "Wall": ("29333E", 0.15, 0.7),
-    "BlackSteel": ("242A31", 0.4, 0.45),
-    "ArmorAmber": ("C87924", 0.52, 0.32),
-    "Graphite": ("242F37", 0.08, 0.65),
-    "Rubber": ("12161C", 0.10, 0.68),
-    "Anodized": ("4D5961", 0.72, 0.33),
-    "Glass": ("263D48", 0.55, 0.20),
-    "Optics": ("EDA942", 0.32, 0.28),
-    "Lamp": ("C9ECE4", 0.14, 0.26),
-    "Concrete": ("414947", 0.05, 0.83),
-    "Floor": ("20262C", 0.12, 0.77),
-    "RallyWheel": ("9B7250", 0.48, 0.42),
-    "TireEdge": ("25282B", 0.03, 0.86),
-    "ArmorDeep": ("5E2F26", 0.28, 0.47),
-    "ChitinEdge": ("C88959", 0.28, 0.47),
-    "CeramicOlive": ("788168", 0.12, 0.57),
-    "CeramicBlue": ("6E8991", 0.19, 0.5),
-    "Lines": ("434C4D", 0.24, 0.68),
+    "Copper": ("9A4D27", 0.78, 0.34),
+    "Steel": ("262F37", 0.76, 0.46),
+    "Titanium": ("6B6153", 0.68, 0.44),
+    "Visor": ("F29B28", 0.12, 0.16),
+    "Ceramic": ("B8B6A8", 0.05, 0.48),
+    "CarPaint": ("6E1814", 0.75, 0.32),
+    "MilitaryGreen": ("34402C", 0.12, 0.80),
+    "AircraftGray": ("2A3B47", 0.28, 0.64),
+    "StopLamp": ("FF3B22", 0.10, 0.30),
+    "WarmLight": ("FFC46E", 0.0, 0.35),
+    "Wall": ("2B3742", 0.15, 0.68),
+    "BlackSteel": ("1C2229", 0.55, 0.45),
+    "ArmorAmber": ("B2432F", 0.60, 0.34),
+    "Graphite": ("222931", 0.24, 0.58),
+    "Rubber": ("101317", 0.02, 0.82),
+    "Anodized": ("303840", 0.72, 0.44),
+    "Glass": ("1B2D3A", 0.45, 0.14),
+    "Optics": ("D4912A", 0.15, 0.20),
+    "Lamp": ("FFF3D6", 0.0, 0.22),
+    "Concrete": ("6A6E69", 0.03, 0.86),
+    "Floor": ("2C343D", 0.10, 0.76),
+    "RallyWheel": ("4A4F54", 0.82, 0.46),
+    "TireEdge": ("1D2126", 0.02, 0.86),
+    "ArmorDeep": ("52281B", 0.58, 0.44),
+    "ChitinEdge": ("C7823F", 0.72, 0.32),
+    "CeramicOlive": ("4A5340", 0.10, 0.56),
+    "CeramicBlue": ("3F5660", 0.20, 0.46),
+    "Lines": ("48545A", 0.20, 0.62),
+    "WindowWarm": ("FFC46E", 0.0, 0.30),
+    "WindowCool": ("9FD4E0", 0.10, 0.26),
+    "NeonCyan": ("5FD3D8", 0.05, 0.25),
+    "NeonOrange": ("FF9A4A", 0.05, 0.28),
+}
+
+# Base-colour driven emission so optics, lamps and lit windows glow in the
+# mobile renderer without per-model overrides.
+EMISSIVE = {
+    "Visor": 0.65, "Optics": 0.32, "StopLamp": 1.30, "WarmLight": 1.50,
+    "Lamp": 0.90, "WindowWarm": 1.20, "WindowCool": 0.60,
+    "NeonCyan": 1.90, "NeonOrange": 1.90,
 }
 
 
@@ -59,9 +74,15 @@ def material(key):
     shader.inputs["Base Color"].default_value = (*color, 1)
     shader.inputs["Metallic"].default_value = metal
     shader.inputs["Roughness"].default_value = rough
-    if key in ("Optics", "Lamp", "Visor", "StopLamp", "WarmLight"):
+    if key in EMISSIVE:
         shader.inputs["Emission Color"].default_value = (*color, 1)
-        shader.inputs["Emission Strength"].default_value = {"Visor": .16, "Optics": .32, "StopLamp": .32}.get(key, .85)
+        shader.inputs["Emission Strength"].default_value = EMISSIVE[key]
+    # Clearcoat gives painted metal, anodised trim and glass a crisp highlight.
+    coat = {"CarPaint": 0.65, "Copper": 0.25, "ArmorAmber": 0.30,
+            "Anodized": 0.35, "Glass": 0.20}.get(key)
+    if coat is not None and "Coat Weight" in shader.inputs:
+        shader.inputs["Coat Weight"].default_value = coat
+        shader.inputs["Coat Roughness"].default_value = 0.08
     return mat
 
 
@@ -270,18 +291,19 @@ def build_antboy():
             entry.parent = bones[parent]
         bones[name] = entry
 
+    # Athletic human proportions (~1.88 m crown, ~2.04 m antenna tips, soles at z = 0).
     bone("Root", (0, 0, 0), (0, 0, .18))
-    bone("Hips", (0, 0, .91), (0, 0, 1.12), "Root")
-    bone("Spine", (0, 0, 1.12), (0, .025, 1.58), "Hips")
-    bone("Head", (0, .027, 1.58), (0, .023, 1.89), "Spine")
+    bone("Hips", (0, 0, .92), (0, 0, 1.10), "Root")
+    bone("Spine", (0, 0, 1.10), (0, .010, 1.56), "Hips")
+    bone("Head", (0, .012, 1.58), (0, .016, 1.88), "Spine")
     for suffix, side in (("L", -1), ("R", 1)):
         for name, start, end, parent in (
-            ("UpperArm", (.244, .011, 1.489), (.348, -.032, 1.215), "Spine"),
-            ("Forearm", (.348, -.032, 1.215), (.405, .067, .974), "UpperArm"),
-            ("Hand", (.405, .067, .974), (.422, .081, .855), "Forearm"),
-            ("Thigh", (.122, -.006, .956), (.146, .023, .548), "Hips"),
-            ("Shin", (.146, .023, .548), (.177, -.035, .194), "Thigh"),
-            ("Foot", (.177, -.035, .194), (.175, .128, .075), "Shin"),
+            ("UpperArm", (.215, .000, 1.485), (.285, -.018, 1.215), "Spine"),
+            ("Forearm", (.285, -.018, 1.215), (.330, .035, .975), "UpperArm"),
+            ("Hand", (.330, .035, .975), (.342, .052, .855), "Forearm"),
+            ("Thigh", (.102, .000, .940), (.106, .012, .520), "Hips"),
+            ("Shin", (.106, .012, .520), (.106, -.016, .100), "Thigh"),
+            ("Foot", (.106, -.016, .100), (.106, .128, .032), "Shin"),
         ):
             attach = parent if parent in ("Spine", "Hips") else f"{parent}.{suffix}"
             bone(f"{name}.{suffix}", (side * start[0], *start[1:]), (side * end[0], *end[1:]), attach)
@@ -290,73 +312,141 @@ def build_antboy():
     meshes = []
     skin_meshes = {}
 
-    def skin(bone_name, obj):
+    def skin_rigid(bone_name, obj):
         group = obj.vertex_groups.new(name=bone_name)
         group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
         meshes.append(obj)
         skin_meshes[obj.name] = obj
 
-    skin("Hips", loft_z("HipHarness", [
-        (.867, 0, -.008, .112, .099), (.931, 0, -.015, .217, .124),
-        (1.005, 0, -.006, .213, .142), (1.088, 0, .004, .171, .116),
-        (1.14, 0, .011, .168, .111)], "Graphite", sides=20, shape=.84))
-    skin("Spine", loft_z("ArmoredUndersuit", [
-        (1.01, 0, .008, .146, .107), (1.116, 0, -.008, .168, .116),
-        (1.255, 0, -.009, .202, .139), (1.389, 0, -.013, .253, .149),
-        (1.466, 0, -.018, .245, .121), (1.527, 0, .002, .137, .095),
-        (1.584, 0, .027, .086, .078)], "Graphite", sides=20, shape=.8))
-    skin("Spine", loft_z("BandedCollar", [
-        (1.52, 0, .021, .143, .11), (1.566, 0, .025, .107, .094),
-        (1.606, 0, .026, .09, .074)], "Steel", sides=16))
-    skin("Hips", faced_plate("BeltBuckle", [
-        (-.083, .132, 1.035), (.083, .132, 1.035), (.112, .111, .981),
-        (.068, .133, .936), (-.068, .133, .936), (-.112, .111, .981),
-    ], (0, -.03, 0), "Titanium", bevel=.009))
-    for index in range(4):
-        height = .984 - index * .087
-        width = (.15, .158, .128, .069)[index]
-        center = -.129 - .021 * index
-        skin("Hips", loft_z("AbdomenScute", [
-            (height - .107, 0, center, width * .53, .053),
-            (height - .057, 0, center - .019, width, .085),
-            (height + .014, 0, center, width * .91, .057),
-        ], "Copper" if index < 3 else "ChitinEdge", sides=16, shape=.87))
-    skin("Spine", faced_plate("SternumGuard", [
-        (0, .167, 1.436), (.058, .157, 1.39), (.048, .17, 1.285),
-        (0, .177, 1.233), (-.048, .17, 1.285), (-.058, .157, 1.39),
-    ], (0, -.052, 0), "Graphite", bevel=.009))
-    skin("Spine", faced_plate("ChestMarker", [
-        (-.021, .184, 1.352), (.021, .184, 1.352), (.016, .186, 1.304),
-        (0, .192, 1.281), (-.016, .186, 1.304),
-    ], (0, -.011, 0), "Optics", bevel=.002))
+    def add_weight(obj, bone_name, index, weight):
+        if weight <= 1e-4:
+            return
+        group = obj.vertex_groups.get(bone_name) or obj.vertex_groups.new(name=bone_name)
+        group.add([index], weight, "ADD")
 
-    skin("Head", loft_z("HelmetShell", [
-        (1.596, 0, .033, .076, .098), (1.625, 0, .024, .102, .125),
-        (1.679, 0, .023, .136, .133), (1.752, 0, .015, .146, .134),
-        (1.821, 0, .013, .139, .123), (1.881, 0, .01, .098, .097),
-        (1.91, 0, .002, .049, .057),
-    ], "Copper", sides=20, shape=.82))
-    skin("Head", faced_plate("JawBreather", [
-        (-.061, .135, 1.687), (.061, .135, 1.687), (.08, .111, 1.639),
-        (.04, .127, 1.615), (-.04, .127, 1.615), (-.08, .111, 1.639),
-    ], (0, -.035, 0), "Graphite", bevel=.005))
-    skin("Head", faced_plate("HelmetKeel", [
-        (0, .136, 1.898), (.023, .153, 1.833), (.028, .162, 1.761),
-        (0, .164, 1.702), (-.028, .162, 1.761), (-.023, .153, 1.833),
-    ], (0, -.035, 0), "Graphite", bevel=.004))
+    def blend_by_z(obj, z_low, z_high, bone_low, bone_high):
+        for vertex in obj.data.vertices:
+            z = vertex.co.z
+            if z <= z_low:
+                add_weight(obj, bone_low, vertex.index, 1.0)
+            elif z >= z_high:
+                add_weight(obj, bone_high, vertex.index, 1.0)
+            else:
+                t = (z - z_low) / max(1e-4, z_high - z_low)
+                s = t * t * (3.0 - 2.0 * t)
+                add_weight(obj, bone_low, vertex.index, 1.0 - s)
+                add_weight(obj, bone_high, vertex.index, s)
+        meshes.append(obj)
+        skin_meshes[obj.name] = obj
+
+    # Continuous athletic human torso + pelvis undersuit (NO insect abdomen/tail!).
+    torso = loft_z("HumanTorsoSuit", [
+        (0.84, 0, -.010, .105, .095),
+        (0.92, 0, -.010, .172, .112),
+        (1.00, 0, -.004, .166, .116),
+        (1.08, 0, .002, .148, .102),
+        (1.18, 0, .004, .158, .108),
+        (1.31, 0, .005, .186, .126),
+        (1.42, 0, .004, .214, .128),
+        (1.49, 0, .006, .192, .110),
+        (1.54, 0, .010, .110, .084),
+        (1.61, 0, .014, .068, .064),
+    ], "Graphite", sides=22, shape=.82)
+    blend_by_z(torso, 1.02, 1.15, "Hips", "Spine")
+    for vert in torso.data.vertices:
+        if vert.co.z > 1.545:
+            t = max(0.0, min(1.0, (vert.co.z - 1.545) / 0.065))
+            # Smoothly shift top of neck onto Head bone
+            for grp in torso.vertex_groups:
+                grp.remove([vert.index])
+            add_weight(torso, "Spine", vert.index, 1.0 - t * 0.65)
+            add_weight(torso, "Head", vert.index, t * 0.65)
+
+    # Sculpted human pectoral armor, sternum line, subtle abs pads, and athletic human back plate.
+    skin_rigid("Spine", loft_z("CollarRim", [
+        (1.515, 0, .012, .126, .098),
+        (1.555, 0, .014, .095, .082),
+        (1.585, 0, .016, .080, .070),
+    ], "BlackSteel", sides=18))
+    skin_rigid("Spine", faced_plate("ChestSternum", [
+        (0, .134, 1.44), (.038, .130, 1.40), (.032, .135, 1.29),
+        (0, .138, 1.25), (-.032, .135, 1.29), (-.038, .130, 1.40),
+    ], (0, -.035, 0), "BlackSteel", bevel=.007))
+    skin_rigid("Spine", faced_plate("ChestCrest", [
+        (-.018, .142, 1.40), (.018, .142, 1.40), (.014, .146, 1.34),
+        (0, .150, 1.31), (-.014, .146, 1.34),
+    ], (0, -.010, 0), "Optics", bevel=.002))
+
+    # Abdominal muscular suit panels (human 6-pack tactical molding, clean & subtle).
+    for row in range(3):
+        z_top = 1.245 - row * 0.056
+        w = 0.064 - row * 0.004
+        for side in (-1, 1):
+            skin_rigid("Spine", faced_plate("AbPanel", [
+                (side * 0.012, .112, z_top),
+                (side * w, .104, z_top - .006),
+                (side * (w - 0.005), .104, z_top - .042),
+                (side * 0.012, .114, z_top - .046),
+            ], (0, -.020, 0), "BlackSteel", bevel=.005))
+
+    # Human tactical utility belt + copper buckle + compact side pouches.
+    skin_rigid("Hips", loft_z("UtilityBelt", [
+        (0.958, 0, -.002, .174, .122),
+        (1.016, 0, -.002, .172, .120),
+    ], "BlackSteel", sides=22, shape=.82, smooth=False))
+    skin_rigid("Hips", faced_plate("BeltBuckle", [
+        (-.058, .124, 1.018), (.058, .124, 1.018), (.068, .120, .988),
+        (.052, .124, .956), (-.052, .124, .956), (-.068, .120, .988),
+    ], (0, -.024, 0), "Copper", bevel=.006))
+    for side in (-1, 1):
+        skin_rigid("Hips", box("BeltPouch", (.176 * side, .012, .986), (.042, .085, .078), "BlackSteel", bevel=.010))
+        skin_rigid("Hips", box("BeltPouchSnap", (.196 * side, .012, 1.005), (.008, .036, .018), "ChitinEdge", bevel=.003))
+
+    # Right thigh tactical holster strap (matches turnaround concept).
+    skin_rigid("Thigh.R", loft_z("HolsterStrap", [
+        (0.755, .103, .005, .092, .096),
+        (0.790, .103, .005, .093, .097),
+    ], "BlackSteel", sides=16, shape=.85))
+    skin_rigid("Thigh.R", box("ThighHolster", (.196, .008, .775), (.042, .095, .135), "BlackSteel", bevel=.010))
+    skin_rigid("Thigh.R", box("HolsterTrim", (.216, .008, .795), (.008, .055, .022), "Copper", bevel=.003))
+
+    # === ANT-INSPIRED HELMET / FACE (only non-human element) ===
+    skin_rigid("Head", loft_z("HelmetShell", [
+        (1.590, 0, .018, .064, .080),
+        (1.622, 0, .016, .092, .108),
+        (1.678, 0, .015, .110, .118),
+        (1.748, 0, .010, .112, .116),
+        (1.815, 0, .006, .102, .106),
+        (1.862, 0, .004, .068, .078),
+        (1.884, 0, .002, .032, .042),
+    ], "Copper", sides=22, shape=.84))
+    skin_rigid("Head", faced_plate("HelmetCrest", [
+        (0, .116, 1.865), (0, .060, 1.902), (0, -.030, 1.886), (0, .005, 1.855),
+    ], (.010, 0, 0), "ChitinEdge", bevel=.003))
+    skin_rigid("Head", faced_plate("HelmetCenterKeel", [
+        (0, .116, 1.868), (.014, .128, 1.805), (.016, .132, 1.745),
+        (0, .130, 1.695), (-.016, .132, 1.745), (-.014, .128, 1.805),
+    ], (0, -.024, 0), "ArmorDeep", bevel=.003))
+    skin_rigid("Head", faced_plate("JawBreather", [
+        (-.044, .114, 1.692), (.044, .114, 1.692), (.058, .096, 1.646),
+        (.026, .112, 1.608), (-.026, .112, 1.608), (-.058, .096, 1.646),
+    ], (0, -.028, 0), "Graphite", bevel=.005))
 
     base_surfaces = {
-        name: build_surface(skin_meshes[name]) for name in ("HelmetShell", "ArmoredUndersuit")
+        name: build_surface(skin_meshes[name]) for name in ("HelmetShell", "HumanTorsoSuit")
     }
     for suffix, side in (("L", -1), ("R", 1)):
         surfaces = base_surfaces.copy()
         front_plates = {
-            "OpticsHousing": ("HelmetShell", .026), "RakedCompoundLens": ("OpticsHousing", .006),
-            "CheekGuard": ("HelmetShell", .014), "PectoralPlate": ("ArmoredUndersuit", .023),
-            "ChestShoulderRib": ("PectoralPlate", .006), "FloatingRib": ("ArmoredUndersuit", .011),
-            "ShoulderStripe": ("MantleArmor", .005), "Gauntlet": ("ElbowSleeve", .013),
-            "GauntletLight": ("Gauntlet", .006), "ThighPlate": ("ThighSuit", .014),
-            "KneeGuard": ("ShinSuit", .016), "TibialGuard": ("ShinSuit", .012),
+            "OpticsHousing": ("HelmetShell", .015),
+            "RakedCompoundLens": ("OpticsHousing", .006),
+            "CheekGuard": ("HelmetShell", .010),
+            "PectoralPlate": ("HumanTorsoSuit", .016),
+            "PectoralTrim": ("PectoralPlate", .004),
+            "Gauntlet": ("ArmMesh", .010),
+            "GauntletAccent": ("Gauntlet", .004),
+            "KneeGuard": ("LegMesh", .012),
+            "TibialGuard": ("LegMesh", .010),
         }
 
         def plate(bone_name, name, face, thickness, mat, bevel=.004):
@@ -364,62 +454,64 @@ def build_antboy():
             if name in front_plates:
                 target, clearance = front_plates[name]
                 fitted = fit_front_plate(name, points, surfaces[target], clearance, abs(thickness[1]), mat)
-                skin(bone_name, fitted)
+                skin_rigid(bone_name, fitted)
                 surfaces[name] = build_surface(fitted)
             else:
-                skin(bone_name, faced_plate(name, points, thickness, mat, bevel=bevel))
+                skin_rigid(bone_name, faced_plate(name, points, thickness, mat, bevel=bevel))
 
-        def segment(bone_name, name, sections, mat, sides=14, shape=.82):
-            obj = loft_z(name, [(z, side * x, y, rx, ry) for z, x, y, rx, ry in sections],
-                         mat, sides=sides, shape=shape)
-            skin(bone_name, obj)
-            surfaces[name] = build_surface(obj)
-
+        # Sleek recessed compound ant eyes + brow + armored mandible guard (no loose sticks or dots).
         plate("Head", "OpticsHousing", [
-            (.022, .16, 1.771), (.05, .14, 1.821), (.098, .103, 1.832),
-            (.134, .083, 1.806), (.149, .058, 1.759), (.134, .076, 1.714),
-            (.092, .134, 1.688), (.05, .16, 1.705), (.028, .167, 1.738),
-        ], (0, -.03, 0), "Graphite")
+            (.018, .126, 1.758), (.042, .114, 1.800), (.084, .086, 1.808),
+            (.110, .064, 1.782), (.115, .052, 1.742), (.098, .074, 1.710),
+            (.064, .106, 1.696), (.032, .122, 1.712), (.020, .128, 1.734),
+        ], (0, -.022, 0), "Graphite")
         plate("Head", "RakedCompoundLens", [
-            (.034, .168, 1.771), (.058, .158, 1.809), (.097, .125, 1.820),
-            (.129, .104, 1.794), (.139, .092, 1.755), (.124, .112, 1.723),
-            (.091, .151, 1.703), (.056, .17, 1.716), (.038, .176, 1.741),
-        ], (0, -.018, 0), "Visor", .003)
+            (.028, .130, 1.756), (.048, .120, 1.788), (.082, .096, 1.794),
+            (.101, .078, 1.772), (.103, .068, 1.744), (.088, .088, 1.720),
+            (.060, .114, 1.708), (.036, .127, 1.720), (.028, .131, 1.738),
+        ], (0, -.014, 0), "Visor", .002)
+        plate("Head", "BrowRidge", [
+            (.018, .124, 1.800), (.054, .112, 1.820), (.098, .084, 1.820),
+            (.116, .060, 1.792), (.106, .074, 1.786), (.082, .100, 1.804),
+            (.046, .122, 1.804), (.020, .128, 1.790),
+        ], (0, -.015, 0), "ChitinEdge", .003)
         plate("Head", "CheekGuard", [
-            (.057, .14, 1.695), (.126, .087, 1.717), (.138, .054, 1.694),
-            (.105, .09, 1.652), (.068, .127, 1.633),
-        ], (0, -.028, 0), "ChitinEdge")
-        base = (.075 * side, .034, 1.873)
-        joint = (.121 * side, .005, 2.005)
-        elbow = (.173 * side, .031, 2.093)
-        tip = (.212 * side, .109, 2.112)
-        skin("Head", tube("AntennaSocket", base, joint, .018, "Graphite", sides=10, top_radius=.011))
-        skin("Head", tube("AntennaBlade", joint, elbow, .012, "Copper", sides=8, top_radius=.009))
-        skin("Head", tube("AntennaTip", elbow, tip, .009, "Titanium", sides=8, top_radius=.005))
+            (.046, .112, 1.694), (.098, .076, 1.708), (.110, .048, 1.682),
+            (.086, .076, 1.646), (.050, .106, 1.630),
+        ], (0, -.022, 0), "ChitinEdge")
+        # Sculpted temple ear disc
+        skin_rigid("Head", tube("HelmetEarDisc", (.104 * side, -.004, 1.740),
+                                (.120 * side, -.004, 1.740), .028, "BlackSteel", sides=14))
+        skin_rigid("Head", tube("HelmetEarCap", (.116 * side, -.004, 1.740),
+                                (.124 * side, -.004, 1.740), .017, "Copper", sides=12))
+        # Integrated sculpted copper mandible plates hugging the jaw
+        plate("Head", "MandiblePlate", [
+            (.026, .116, 1.662), (.062, .098, 1.652), (.056, .110, 1.622),
+            (.028, .122, 1.608), (.020, .122, 1.628),
+        ], (0, -.022, 0), "Copper", .004)
+        # Articulated swept antennae
+        base = (.054 * side, .036, 1.848)
+        joint = (.096 * side, .016, 1.965)
+        elbow = (.142 * side, .042, 2.040)
+        tip = (.172 * side, .102, 2.046)
+        skin_rigid("Head", tube("AntennaSocket", base, joint, .015, "Graphite", sides=10, top_radius=.010))
+        skin_rigid("Head", tube("AntennaBlade", joint, elbow, .010, "Copper", sides=8, top_radius=.008))
+        skin_rigid("Head", tube("AntennaTip", elbow, tip, .008, "ChitinEdge", sides=8, top_radius=.004))
 
+        # Fitted athletic human chest plate + back shoulder yoke (no floating ribs/carapace).
         plate("Spine", "PectoralPlate", [
-            (.012, .164, 1.402), (.062, .168, 1.455), (.156, .129, 1.477),
-            (.216, .092, 1.444), (.213, .115, 1.382),
-            (.141, .158, 1.35), (.061, .175, 1.306), (.012, .181, 1.34),
-        ], (0, -.055, 0), "Copper", .008)
-        plate("Spine", "ChestShoulderRib", [
-            (.083, .160, 1.449), (.155, .135, 1.465), (.208, .100, 1.44),
-            (.196, .118, 1.419), (.142, .149, 1.443),
-        ], (0, -.02, 0), "ChitinEdge", .003)
-        for index in range(3):
-            z = 1.28 - .058 * index
-            plate("Spine", "FloatingRib", [
-                (.053, .141, z), (.168, .124, z + .027), (.193, .096, z + .014),
-                (.159, .114, z - .023), (.078, .134, z - .035)
-            ], (0, -.035, 0), "Copper" if index == 0 else "ArmorDeep")
-        for index in range(3):
-            z = 1.46 - index * .109
-            width = (0.201, 0.181, 0.143)[index]
-            plate("Spine", "OverlappingCarapace", [
-                (.014, -.163 - index * .014, z), (.102, -.172, z + .027),
-                (width, -.105, z - .026), (width * .93, -.122, z - .092),
-                (.092, -.202, z - .109), (.015, -.187 - index * .013, z - .072),
-            ], (0, .072, 0), "Copper" if index < 2 else "ChitinEdge", .013)
+            (.018, .122, 1.430), (.072, .126, 1.482), (.148, .092, 1.486),
+            (.196, .062, 1.448), (.192, .086, 1.375),
+            (.134, .124, 1.320), (.062, .136, 1.298), (.018, .136, 1.340),
+        ], (0, -.042, 0), "Copper", .007)
+        plate("Spine", "PectoralTrim", [
+            (.066, .130, 1.466), (.138, .102, 1.472), (.182, .074, 1.444),
+            (.172, .088, 1.425), (.126, .114, 1.452),
+        ], (0, -.016, 0), "ChitinEdge", .003)
+        plate("Spine", "BackPlate", [
+            (.004, -.136, 1.482), (.120, -.126, 1.478), (.182, -.094, 1.425),
+            (.158, -.112, 1.320), (.078, -.132, 1.280), (.004, -.132, 1.312),
+        ], (0, .028, 0), "Copper", .008)
 
         arm = f"UpperArm.{suffix}"
         fore = f"Forearm.{suffix}"
@@ -427,75 +519,96 @@ def build_antboy():
         thigh = f"Thigh.{suffix}"
         shin = f"Shin.{suffix}"
         foot = f"Foot.{suffix}"
-        segment(arm, "UpperSleeve", [
-            (1.16, .345, -.032, .052, .054), (1.24, .325, -.018, .064, .069),
-            (1.36, .283, .005, .082, .084), (1.462, .246, .014, .087, .089),
-        ], "Graphite")
-        segment(arm, "MantleArmor", [
-            (1.283, .33, .006, .047, .063), (1.354, .318, .01, .079, .093),
-            (1.463, .279, .018, .099, .103), (1.498, .26, .019, .08, .089),
-        ], "Copper")
-        for j in range(2):
-            z = 1.379 - j * .049
-            plate(arm, "ShoulderStripe", [
-                (.31, .103, z + .026), (.363, .084, z + .04), (.38, .065, z + .021),
-                (.354, .091, z + .002), (.319, .103, z),
-            ], (0, -.023, 0), "Titanium", .002)
-        segment(fore, "ElbowSleeve", [
-            (.956, .404, .064, .043, .046), (1.032, .393, .044, .056, .061),
-            (1.108, .373, .01, .066, .064), (1.183, .353, -.026, .06, .063),
-            (1.241, .337, -.033, .046, .049),
-        ], "Graphite")
+
+        # Continuous human arm mesh from shoulder to wrist (smoothly weighted at elbow).
+        arm_mesh = loft_z("ArmMesh", [
+            (0.975, .330 * side, .035, .036, .038),
+            (1.060, .312 * side, .016, .048, .052),
+            (1.150, .295 * side, -.005, .056, .058),
+            (1.215, .285 * side, -.018, .052, .054),
+            (1.300, .264 * side, -.012, .062, .065),
+            (1.400, .236 * side, -.004, .072, .074),
+            (1.485, .212 * side, .000, .076, .076),
+        ], "Graphite", sides=16, shape=.86)
+        blend_by_z(arm_mesh, 1.175, 1.255, fore, arm)
+        surfaces["ArmMesh"] = build_surface(arm_mesh)
+
+        # Rounded human shoulder pauldron hugging the deltoid without exposed flat caps.
+        pauldron = loft_z("Pauldron", [
+            (1.375, .258 * side, .000, .062, .074),
+            (1.425, .248 * side, .000, .084, .090),
+            (1.478, .228 * side, .002, .086, .088),
+            (1.515, .200 * side, .004, .062, .068),
+            (1.535, .178 * side, .004, .030, .038),
+        ], "Copper", sides=16, shape=.84)
+        skin_rigid(arm, pauldron)
+
+        # Sleek forearm copper bracer.
         plate(fore, "Gauntlet", [
-            (.366, .107, .972), (.435, .101, .984), (.441, .083, 1.058),
-            (.414, .071, 1.153), (.341, .06, 1.156), (.325, .049, 1.10),
-        ], (0, -.05, 0), "Titanium", .009)
-        plate(fore, "GauntletLight", [
-            (.371, .108, 1.04), (.389, .111, 1.042), (.394, .093, 1.10), (.374, .09, 1.104),
-        ], (0, -.012, 0), "Visor", .002)
-        segment(hand, "Palm", [
-            (.867, .42, .082, .042, .036), (.924, .412, .079, .053, .039),
-            (.981, .407, .065, .04, .036),
-        ], "Graphite", sides=12)
+            (.306, .058, .992), (.360, .052, 1.000), (.350, .024, 1.115),
+            (.325, .002, 1.185), (.276, -.004, 1.180), (.268, .020, 1.080),
+        ], (0, -.032, 0), "Copper", .006)
+        plate(fore, "GauntletAccent", [
+            (.312, .056, 1.055), (.334, .048, 1.058), (.328, .034, 1.130), (.308, .042, 1.128),
+        ], (0, -.010, 0), "ChitinEdge", .002)
+
+        # Human gloved hand with copper knuckle guard and 5 proportional human fingers.
+        skin_rigid(hand, loft_z("Palm", [
+            (0.875, .338 * side, .046, .028, .044),
+            (0.925, .334 * side, .042, .032, .048),
+            (0.978, .330 * side, .036, .030, .040),
+        ], "Graphite", sides=14, shape=.78))
+        skin_rigid(hand, box("KnuckleGuard", (.354 * side, .046, .915), (.016, .072, .032), "Copper", bevel=.006))
         for digit in range(4):
-            x = .378 + digit * .024
-            z = .894 + .021 * (digit == 3)
-            skin(hand, tube("GloveFinger", (side * x, .086, z), (side * (x + .005), .113, z - .049),
-                            .013, "Graphite", sides=8, top_radius=.011))
-            skin(hand, tube("GloveKnuckle", (side * x, .058, z + .004), (side * x, .072, z - .02),
-                            .0135, "Titanium", sides=8, top_radius=.011))
-        skin(hand, tube("GloveThumb", (.378 * side, .095, .948), (.362 * side, .127, .904),
-                        .02, "Graphite", sides=10, top_radius=.014))
-        segment(thigh, "ThighSuit", [
-            (.511, .146, .022, .057, .06), (.617, .145, .013, .074, .084),
-            (.75, .135, -.009, .094, .105), (.886, .13, -.012, .11, .117),
-            (.975, .121, -.008, .092, .097),
-        ], "Graphite")
-        plate(thigh, "ThighPlate", [
-            (.053, .084, .845), (.13, .103, .912), (.214, .068, .862),
-            (.224, .063, .686), (.159, .104, .636), (.082, .082, .692),
-        ], (0, -.049, 0), "Copper", .008)
-        segment(shin, "ShinSuit", [
-            (.152, .177, -.033, .054, .067), (.254, .168, -.031, .068, .066),
-            (.366, .157, -.021, .084, .087), (.485, .147, .013, .064, .079),
-            (.579, .145, .019, .059, .065),
-        ], "Graphite")
+            fy = .020 + digit * .017
+            flen = .056 if digit in (1, 2) else (.048 if digit == 0 else .040)
+            skin_rigid(hand, tube("GloveFinger",
+                                  (.340 * side, fy, .882),
+                                  (.314 * side, fy + .012, .882 - flen),
+                                  .012, "Graphite", sides=8, top_radius=.009))
+        skin_rigid(hand, tube("GloveThumb",
+                              (.324 * side, .078, .942),
+                              (.312 * side, .106, .898),
+                              .013, "Graphite", sides=8, top_radius=.010))
+
+        # Continuous human leg mesh from hip to ankle (smoothly weighted at knee).
+        leg_mesh = loft_z("LegMesh", [
+            (0.100, .106 * side, -.016, .048, .052),
+            (0.220, .106 * side, -.020, .056, .060),
+            (0.350, .106 * side, -.014, .068, .072),
+            (0.470, .106 * side, .004, .062, .066),
+            (0.520, .106 * side, .012, .064, .068),
+            (0.660, .104 * side, .008, .078, .084),
+            (0.820, .103 * side, .002, .090, .096),
+            (0.945, .102 * side, .000, .092, .098),
+        ], "Graphite", sides=18, shape=.86)
+        blend_by_z(leg_mesh, 0.475, 0.565, shin, thigh)
+        surfaces["LegMesh"] = build_surface(leg_mesh)
+
+        # Compact copper knee pad and shin guard.
         plate(shin, "KneeGuard", [
-            (.083, .078, .557), (.147, .103, .609), (.211, .072, .567),
-            (.197, .095, .509), (.149, .121, .48), (.098, .097, .513),
-        ], (0, -.037, 0), "Titanium", .009)
+            (.066, .078, .528), (.106, .090, .568), (.146, .078, .528),
+            (.138, .086, .482), (.106, .092, .466), (.074, .086, .482),
+        ], (0, -.024, 0), "Copper", .006)
         plate(shin, "TibialGuard", [
-            (.099, .048, .445), (.157, .069, .469), (.223, .043, .408),
-            (.231, .028, .313), (.203, .032, .21), (.15, .04, .217), (.105, .038, .345),
-        ], (0, -.058, 0), "Copper", .008)
-        segment(foot, "BootSole", [
-            (.003, .176, .038, .083, .161), (.041, .176, .042, .086, .162),
-            (.063, .176, .042, .083, .156),
-        ], "Graphite", shape=.43)
-        segment(foot, "BootShell", [
-            (.051, .176, .048, .082, .153), (.104, .176, .046, .078, .146),
-            (.158, .177, -.014, .077, .097), (.209, .176, -.032, .063, .079),
-        ], "Steel", shape=.6)
+            (.076, .064, .448), (.106, .074, .462), (.136, .064, .442),
+            (.142, .056, .280), (.128, .054, .210), (.084, .054, .210), (.070, .056, .310),
+        ], (0, -.030, 0), "Copper", .006)
+
+        # Well-proportioned human combat boots (soles strictly at z = 0.0).
+        skin_rigid(foot, loft_z("BootSole", [
+            (0.000, .106 * side, .040, .058, .132),
+            (0.026, .106 * side, .042, .060, .134),
+            (0.044, .106 * side, .040, .058, .128),
+        ], "Rubber", sides=16, shape=.55))
+        skin_rigid(foot, loft_z("BootShell", [
+            (0.036, .106 * side, .038, .056, .124),
+            (0.082, .106 * side, .022, .054, .104),
+            (0.135, .106 * side, -.014, .054, .068),
+            (0.215, .106 * side, -.018, .054, .062),
+        ], "BlackSteel", sides=16, shape=.68))
+        skin_rigid(foot, box("BootToeCap", (.106 * side, .134, .050), (.076, .056, .036), "Copper", bevel=.012))
+
     body = join_meshes(meshes, "AntboyBody")
     body.parent = rig
     modifier = body.modifiers.new("AntboySkin", "ARMATURE")
@@ -510,16 +623,16 @@ def build_car():
         (-1.23, 1.045, .984), (-1.044, 1.037, .953), (-.92, 1.025, .93),
         (-.66, .977, .865), (.16, .929, .825), (.64, .948, .841),
         (.956, .977, .863), (1.035, 1.005, .865), (1.202, 1.035, .861), (1.388, 1.047, .849),
-        (1.573, 1.04, .819), (1.73, 1.007, .776), (1.812, .982, .741),
-        (2.055, .928, .688), (2.17, .821, .594), (2.20, .725, .52),
+        (1.573, 1.04, .76), (1.73, 1.007, .70), (1.812, .982, .65),
+        (2.055, .928, .59), (2.17, .821, .52), (2.20, .725, .46),
     ]
     vertices = []
     for y, width, height in stations:
         arch = .31
         for wheel_y in (-1.42, 1.388):
             distance = abs(y - wheel_y)
-            if distance < .454:
-                arch = max(arch, min(height - .021, .414 + math.sqrt(.454 ** 2 - distance ** 2)))
+            if distance < .36:
+                arch = max(arch, min(height - .021, .345 + math.sqrt(.36 ** 2 - distance ** 2)))
         section = [
             (-.8 * width, arch - .09), (-width, arch), (-width, height - .105),
             (-.87 * width, height - .007), (-.47 * width, height + .012),
@@ -540,41 +653,92 @@ def build_car():
         face.use_smooth = True
 
     loft_y("Greenhouse", [
-        (-1.46, 0, .931, .704, .029), (-1.07, 0, 1.039, .727, .117),
-        (-.68, 0, 1.174, .682, .198), (-.23, 0, 1.235, .655, .206),
-        (.22, 0, 1.214, .661, .15), (.6, 0, 1.074, .692, .136),
-        (.951, 0, .928, .745, .063),
+        (-1.46, 0, .93, .70, .025), (-1.07, 0, 1.00, .72, .10),
+        (-.68, 0, 1.10, .68, .17), (-.23, 0, 1.14, .65, .17),
+        (.22, 0, 1.12, .66, .13), (.6, 0, 1.01, .69, .12),
+        (.951, 0, .925, .745, .06),
     ], "Glass", root, sides=12, shape=.48)
     loft_y("RoofSkin", [
-        (-1.16, 0, 1.098, .51, .023), (-.65, 0, 1.344, .568, .036),
-        (-.21, 0, 1.426, .59, .026), (.18, 0, 1.379, .588, .028),
-        (.285, 0, 1.343, .567, .024),
-    ], "BlackSteel", root, sides=10, shape=.48)
+        (-1.18, 0, .985, .50, .022), (-.66, 0, 1.19, .56, .030),
+        (-.21, 0, 1.27, .58, .024), (.18, 0, 1.23, .575, .026),
+        (.30, 0, 1.19, .55, .022),
+    ], "CarPaint", root, sides=10, shape=.48)
+    box("Sunroof", (0, -.27, 1.292), (.52, .72, .018), "Glass", root, .008)
+    for side in (-1, 1):
+        # A, B and C pillars turn the canopy into distinct windows.
+        faced_plate("APillar", [
+            (side * .690, .93, .925), (side * .675, .86, .975),
+            (side * .585, .32, 1.180), (side * .565, .24, 1.175),
+            (side * .635, .79, .945),
+        ], (-side * .022, 0, 0), "BlackSteel", root, .006, 1)
+        faced_plate("BPillar", [
+            (side * .665, -.20, .945), (side * .660, -.28, .95),
+            (side * .590, -.30, 1.178), (side * .584, -.22, 1.182),
+        ], (-side * .022, 0, 0), "BlackSteel", root, .006, 1)
+        faced_plate("CPillar", [
+            (side * .692, -1.42, .93), (side * .680, -1.36, .965),
+            (side * .620, -1.10, 1.145), (side * .602, -1.18, 1.150),
+        ], (-side * .022, 0, 0), "BlackSteel", root, .006, 1)
+        box("WindowSill", (side * .684, -.28, .940), (.024, 2.20, .032), "Steel", root, .006)
+        box("RoofRail", (side * .572, -.35, 1.185), (.028, 1.48, .024), "BlackSteel", root, .005)
+        box("DoorSeamFront", (side * 1.008, .865, .54), (.010, .012, .38), "BlackSteel", root)
+        box("DoorSeamRear", (side * 1.008, -.965, .54), (.010, .012, .38), "BlackSteel", root)
+        tube("FuelCap", (side * .985, -1.15, .82), (side * 1.005, -1.15, .82), .068, "Titanium", root, 16)
+    faced_plate("SharkFin", [(0, -.98, 1.225), (0, -.78, 1.345), (0, -.64, 1.225)],
+                (.016, 0, 0), "BlackSteel", root, .004)
+    box("FrontPlate", (0, 2.312, .345), (.40, .022, .11), "Ceramic", root, .005)
+    box("RearPlate", (0, -2.235, .44), (.40, .022, .11), "Ceramic", root, .005)
+    for side in (-1, 1):
+        tube("FogLamp", (side * .55, 2.255, .365), (side * .55, 2.275, .365), .046, "Lamp", root, 14)
+        tube("ProjectorLow", (side * .56, 2.13, .545), (side * .56, 2.165, .545), .036, "Glass", root, 14)
+        tube("ProjectorHigh", (side * .66, 2.10, .555), (side * .66, 2.135, .555), .032, "Steel", root, 14)
+    for side in (-1, 1):
+        box("MirrorGlass", (side * .824, .255, 1.111), (.17, .018, .062), "Glass", root, .006)
+        box("DiffuserFin", (side * .45, -2.0, .40), (.035, .30, .18), "BlackSteel", root, .008)
+    tube("ExhaustTipOuter", (.62, -2.20, .368), (.66, -2.27, .368), .072, "Titanium", root, 16)
+    tube("ExhaustTipInner", (.63, -2.265, .368), (.66, -2.285, .368), .052, "BlackSteel", root, 16)
     loft_y("GraphiteBumper", [
-        (1.94, 0, .402, .884, .169), (2.065, 0, .423, .948, .181),
-        (2.241, 0, .418, .845, .155), (2.315, 0, .415, .677, .132),
-    ], "BlackSteel", root, sides=12, shape=.56)
+        (1.94, 0, .402, .884, .169), (2.065, 0, .423, .928, .178),
+        (2.220, 0, .418, .820, .150), (2.295, 0, .412, .660, .128),
+    ], "CarPaint", root, sides=12, shape=.56)
     faced_plate("HexIntake", [
-        (-.69, 2.211, .537), (-.55, 2.318, .586), (.55, 2.318, .586),
-        (.69, 2.211, .537), (.47, 2.325, .331), (-.47, 2.325, .331),
-    ], (0, -.049, 0), "Rubber", root, .021)
-    for row in range(3):
-        box("GrilleVane", (0, 2.335, .375 + row * .056),
-            (1.025 + .068 * row, .027, .022), "Graphite", root, .006)
+        (-.64, 2.175, .510), (-.51, 2.275, .555), (.51, 2.275, .555),
+        (.64, 2.175, .510), (.45, 2.285, .325), (-.45, 2.285, .325),
+    ], (0, -.045, 0), "Rubber", root, .018)
     for side in (-1, 1):
         shell = [(side * x, y, z) for x,y,z in [
-            (.37, 2.318, .611), (.829, 2.153, .718), (.958, 2.017, .673),
-            (.845, 2.167, .552), (.445, 2.282, .529),
+            (.38, 2.195, .545), (.780, 2.045, .635), (.885, 1.945, .605),
+            (.795, 2.065, .505), (.445, 2.175, .488),
         ]]
-        faced_plate("LampPod", shell, (0, -.075, 0), "Graphite", root, .018)
+        faced_plate("LampPod", shell, (0, -.055, 0), "CarPaint", root, .014)
         lens = [(side * x, y, z) for x,y,z in [
-            (.427, 2.317, .589), (.806, 2.204, .667), (.887, 2.151, .651),
-            (.838, 2.184, .616), (.747, 2.231, .627), (.462, 2.320, .546),
+            (.430, 2.198, .530), (.765, 2.088, .598), (.835, 2.035, .585),
+            (.792, 2.068, .556), (.710, 2.112, .565), (.460, 2.198, .502),
         ]]
-        faced_plate("SteppedHeadlight", lens, (0, -.03, 0), "Lamp", root, .006)
+        lens_cx = sum(point[0] for point in lens) / len(lens)
+        lens_cz = sum(point[2] for point in lens) / len(lens)
+        lens = [(lens_cx + (x - lens_cx) * .90, y, lens_cz + (z - lens_cz) * .90)
+                for x, y, z in lens]
+        bezel = [(lens_cx + (x - lens_cx) * 1.05, y - .005, lens_cz + (z - lens_cz) * 1.05)
+                 for x, y, z in lens]
+        faced_plate("HeadlightBezel", bezel, (0, -.005, 0), "BlackSteel", root, .002)
+        faced_plate("SteppedHeadlight", lens, (0, -.022, 0), "Lamp", root, .005)
+    box("GrilleMesh", (0, 2.305, .432), (.98, .018, .155), "BlackSteel", root, .008)
+    box("GrilleFrameTop", (0, 2.312, .515), (1.01, .012, .016), "Steel", root, .004)
+    box("GrilleFrameBottom", (0, 2.312, .350), (1.01, .012, .016), "Steel", root, .004)
+    for side in (-1, 1):
+        box("GrilleFrameSide", (side * .505, 2.312, .432), (.016, .012, .18), "Steel", root, .004)
+    box("HoodScoop", (0, 1.42, .775), (.46, .58, .075), "CarPaint", root, .025)
+    box("ScoopIntake", (0, 1.69, .765), (.38, .03, .045), "BlackSteel", root, .008)
+    box("FrontSplitter", (0, 2.19, .225), (1.52, .40, .035), "BlackSteel", root, .01)
     box("SkidPlate", (0, 2.147, .264), (1.39, .38, .103), "Anodized", root, .042)
     for side in (-1, 1):
         box("TowEye", (.324 * side, 2.316, .301), (.115, .079, .052), "ArmorAmber", root, .013)
+    box("TailLampBarHousing", (0, -2.232, .71), (1.50, .025, .085), "BlackSteel", root, .008)
+    box("TailLampBar", (0, -2.248, .71), (1.40, .015, .045), "StopLamp", root)
+    for side in (-1, 1):
+        tube("MirrorStalk", (side * .78, .42, 1.02), (side * .824, .35, 1.111),
+             .022, "BlackSteel", root, 8)
     box("RearDiffuser", (0, -1.997, .335), (1.49, .29, .2), "BlackSteel", root, .034)
     for side, key in ((-1, "L"), (1, "R")):
         hinge = Vector((.945 * side, .819, .548))
@@ -612,30 +776,37 @@ def build_car():
             # Each flared arch follows the wheel opening without covering the tire.
             for segment in range(7):
                 theta0, theta1 = (angle * math.pi / 7 for angle in (segment, segment + 1))
-                vertical = .414
+                vertical = .345
                 coords = []
-                for theta, radius, x in ((theta0, .445, 1.119), (theta1, .445, 1.119),
-                                          (theta1, .527, 1.063), (theta0, .527, 1.063)):
+                for theta, radius, x in ((theta0, .36, 1.11), (theta1, .36, 1.11),
+                                          (theta1, .42, 1.06), (theta0, .42, 1.06)):
                     coords.append((side * x, wheel_y + math.cos(theta) * radius,
                                    vertical + math.sin(theta) * radius))
-                faced_plate("WheelArch", coords, (-side * .058, 0, 0), "BlackSteel", root, .009, 1)
+                faced_plate("WheelArch", coords, (-side * .058, 0, 0), "CarPaint", root, .009, 1)
 
-            wheel = pivot(f"Wheel_{axle}{key}", (.916 * side, wheel_y, .414), root)
-            tube("Tire", (-.199, 0, 0), (.199, 0, 0), .408, "Rubber", wheel, 20)
-            for segment in range(12):
-                angle = segment * math.tau / 12.0
-                tread = box("TreadShoulder", (.122 * side, .397 * math.cos(angle), .397 * math.sin(angle)),
-                            (.167, .025, .080), "TireEdge", wheel)
+            wheel = pivot(f"Wheel_{axle}{key}", (.92 * side, wheel_y, .345), root)
+            tube("Tire", (-.14, 0, 0), (.14, 0, 0), .34, "Rubber", wheel, 24)
+            for segment in range(14):
+                angle = segment * math.tau / 14.0
+                tread = box("TreadShoulder", (.09 * side, .328 * math.cos(angle), .328 * math.sin(angle)),
+                            (.08, .028, .086), "TireEdge", wheel)
                 tread.rotation_euler.x = angle
-            tube("AlloyRim", (.162 * side, 0, 0), (.185 * side, 0, 0), .256, "RallyWheel", wheel, 16)
-            tube("BrakeDisc", (.184 * side, 0, 0), (.195 * side, 0, 0), .181, "Titanium", wheel, 12)
+            tube("AlloyRim", (.105 * side, 0, 0), (.135 * side, 0, 0), .240, "Anodized", wheel, 20)
+            tube("RimLip", (.135 * side, 0, 0), (.145 * side, 0, 0), .250, "Steel", wheel, 24)
+            tube("BrakeDisc", (.105 * side, 0, 0), (.115 * side, 0, 0), .180, "BlackSteel", wheel, 16)
+            box("BrakeCaliper", (.135 * side, -.12, .14), (.025, .08, .15), "ArmorAmber", wheel, .010)
             for spoke in range(5):
                 angle = math.tau * spoke / 5
-                start = (.201 * side, .054 * math.cos(angle), .054 * math.sin(angle))
-                end_angle = angle + .25
-                end = (.201 * side, .23 * math.cos(end_angle), .23 * math.sin(end_angle))
-                tube("ForgedSpoke", start, end, .024, "RallyWheel", wheel, 4, .014)
-            tube("WheelCap", (.198 * side, 0, 0), (.213 * side, 0, 0), .062, "BlackSteel", wheel, 10)
+                start = (.135 * side, .06 * math.cos(angle), .06 * math.sin(angle))
+                end_angle = angle + .18
+                end = (.135 * side, .225 * math.cos(end_angle), .225 * math.sin(end_angle))
+                tube("ForgedSpoke", start, end, .026, "Anodized", wheel, 5, .016)
+            for lug in range(5):
+                angle = math.tau * lug / 5 + .31
+                tube("LugNut", (.136 * side, .040 * math.cos(angle), .040 * math.sin(angle)),
+                     (.145 * side, .040 * math.cos(angle), .040 * math.sin(angle)),
+                     .012, "BlackSteel", wheel, 6)
+            tube("WheelCap", (.145 * side, 0, 0), (.158 * side, 0, 0), .055, "BlackSteel", wheel, 12)
             batch_children(wheel, f"WheelMesh_{axle}{key}")
     for side in (-1, 1):
         for index in range(3):
@@ -646,10 +817,9 @@ def build_car():
             (.24 * side, .77, .876), (.135 * side, .77, .876),
         ], (0, 0, -.017), "BlackSteel", root)
         box("RockGuard", (.879 * side, -.05, .238), (.22, 1.67, .10), "Graphite", root, .028)
-    for side in (-1, 1):
-        box("WingStanchion", (.53 * side, -1.75, .994), (.122, .34, .28), "Graphite", root, .036)
-        box("WingEndPlate", (.757 * side, -1.87, 1.18), (.057, .51, .188), "CarPaint", root, .033)
-    box("RearAerofoil", (0, -1.86, 1.198), (1.53, .37, .086), "BlackSteel", root, .045)
+    box("Ducktail", (0, -1.98, .895), (1.24, .17, .045), "CarPaint", root, .02)
+    box("DucktailLip", (0, -2.065, .915), (1.24, .035, .022), "BlackSteel", root, .006)
+    box("ThirdBrakeLight", (0, -2.07, .93), (.55, .02, .012), "StopLamp", root)
     batch_children(root, "CarTrim", ("Unibody-convcol",))
 
 
@@ -661,6 +831,8 @@ def build_tank():
         (2.19, 0, .97, 1.535, .325), (2.73, 0, .773, 1.424, .255),
         (2.96, 0, .659, 1.268, .132),
     ], "MilitaryGreen", root, sides=12, shape=.37, smooth=False)
+    for y in (-1.70, -.40, .90):
+        box("HullSeam", (0, y, 1.515), (1.80, .018, .014), "BlackSteel", root, .002)
     faced_plate("GlacisArmor", [
         (-1.36, 1.57, 1.46), (1.36, 1.57, 1.46), (1.44, 2.1, 1.21),
         (1.264, 2.799, .972), (-1.264, 2.799, .972), (-1.44, 2.1, 1.21),
@@ -668,18 +840,37 @@ def build_tank():
     for side in (-1, 1):
         x = 1.513 * side
         track = []
-        track.append(box("TrackBelt", (x, 0, .555), (.66, 5.51, 1.04), "Rubber", root, .34))
+        # Profiled outer caterpillar track loop leaving all 7 roadwheels clearly exposed.
+        track.append(box("TrackTopRun", (x + .12 * side, 0, .975), (.62, 5.15, .075), "Rubber", root, .015))
+        track.append(box("TrackBottomRun", (x + .12 * side, 0, .105), (.62, 4.45, .065), "Rubber", root, .015))
+        for end_sign in (-1, 1):
+            slope = box("TrackSlope", (x + .12 * side, end_sign * 2.40, .34), (.62, .62, .070), "Rubber", root, .015)
+            slope.rotation_euler.x = -0.68 * end_sign
+            track.append(slope)
+            wrap = box("TrackWrap", (x + .12 * side, end_sign * 2.74, .74), (.62, .52, .070), "Rubber", root, .015)
+            wrap.rotation_euler.x = 0.65 * end_sign
+            track.append(wrap)
+        track.append(box("TrackSpine", (x - .15 * side, 0, .555), (.16, 4.80, .86), "BlackSteel", root, .04))
         for slot in range(7):
             y = -2.15 + .715 * slot
             track.append(tube("Roadwheel", (x, y, .476), (x + .346 * side, y, .476),
-                              .329, "Graphite", root, 18))
+                              .329, "Rubber", root, 18))
             track.append(tube("Rim", (x + .342 * side, y, .476), (x + .365 * side, y, .476),
-                              .229, "Anodized", root, 16))
+                              .229, "Steel", root, 16))
             track.append(tube("Hub", (x + .364 * side, y, .476), (x + .391 * side, y, .476),
-                              .108, "MilitaryGreen", root, 12))
+                              .108, "BlackSteel", root, 12))
+            track.append(tube("HubCap", (x + .392 * side, y, .476), (x + .402 * side, y, .476),
+                              .062, "Steel", root, 12))
+            for bolt in range(6):
+                angle = math.tau * bolt / 6.0
+                track.append(tube("WheelBolt",
+                                  (x + .392 * side, y + .14 * math.cos(angle), .476 + .14 * math.sin(angle)),
+                                  (x + .410 * side, y + .14 * math.cos(angle), .476 + .14 * math.sin(angle)),
+                                  .022, "Titanium", root, 6))
         for pad in range(20):
             y = -2.38 + .25 * pad
             track.append(box("TrackCleat", (x, y, .087), (.678, .091, .116), "Anodized", root, .011))
+            track.append(box("TrackPad", (x, y, .032), (.60, .074, .035), "Rubber", root, .006))
         for center in (-2.29, 2.29):
             for angle in (-.9, -.49, 0.0, .49, .9):
                 cleat = box("EndCleat", (x, center + math.copysign(.43 * math.cos(angle), center),
@@ -701,7 +892,15 @@ def build_tank():
         box("RearGrille", (.918 * side, -2.816, .964), (.67, .11, .301), "BlackSteel", root, .024)
         for row in range(4):
             box("GrilleSlat", (.918 * side, -2.878, .886 + row * .052), (.54, .048, .02), "Anodized", root)
+        for y in (-1.75, -.65, 1.35, 2.25):
+            box("FenderSupport", (1.78 * side, y, 1.105), (.075, .055, .14), "MilitaryGreen", root, .01)
     turret = pivot("TankTurret", (0, -.34, 1.451), root)
+    for y in (-1.02, .18):
+        box("TurretSeam", (0, y, 1.862), (1.30, .018, .014), "BlackSteel", turret, .002)
+    for side in (-1, 1):
+        for y in (-.55, .45):
+            tube("LiftingEye", (side * .62, y, 1.83), (side * .62, y, 1.89),
+                 .045, "Steel", turret, 10)
     loft_z("TurretCasting", [
         (.01, 0, -.036, .948, 1.102), (.232, 0, -.051, 1.263, 1.428),
         (.464, 0, -.059, 1.207, 1.386), (.659, 0, -.255, .912, 1.095),
@@ -714,7 +913,7 @@ def build_tank():
         for slot in range(2):
             box("StowageCase", (side * 1.083, -.374 - .462 * slot, .354),
                 (.35, .429, .32), "BlackSteel", turret, .042)
-        box("IdentificationTile", (side * 1.274, -.48, .425), (.028, .35, .11), "ChitinEdge", turret, .015)
+        box("IdentificationTile", (side * 1.274, -.48, .425), (.028, .35, .11), "Ceramic", turret, .015)
     tube("HatchRim", (-.501, -.393, .579), (-.501, -.393, .718), .337, "BlackSteel", turret, 20)
     tube("HatchLid", (-.501, -.393, .71), (-.501, -.393, .769), .301, "MilitaryGreen", turret, 20)
     box("HatchHandle", (-.426, -.404, .787), (.206, .038, .055), "Titanium", turret, .012)
@@ -727,6 +926,8 @@ def build_tank():
     tube("Sleeve", (0, .88, 0), (0, 1.946, 0), .13, "MilitaryGreen", barrel, 20, .113)
     tube("Barrel", (0, 1.886, 0), (0, 2.891, 0), .102, "Anodized", barrel, 20, .088)
     tube("BarrelCollar", (0, 2.583, 0), (0, 2.627, 0), .108, "Titanium", barrel, 20)
+    box("MuzzleBrake", (0, 2.86, 0), (.30, .20, .30), "BlackSteel", barrel, .03)
+    box("MuzzleSlot", (0, 2.86, 0), (.32, .06, .12), "Graphite", barrel, .01)
     tube("MuzzleSleeve", (0, 2.79, 0), (0, 2.927, 0), .123, "BlackSteel", barrel, 20)
     tube("BoreInset", (0, 2.924, 0), (0, 2.931, 0), .072, "Rubber", barrel, 20)
     pivot("MuzzleSocket", (0, 2.96, 0), barrel)
@@ -738,6 +939,59 @@ def build_tank():
         for index in range(3):
             box("MaintenancePanel", (side * .92, -.67 - index * .23, 1.497),
                 (.44, .16, .035), "BlackSteel", root, .021)
+    for side in (-1, 1):
+        box("Fender", (1.79 * side, 0, 1.18), (.45, 5.55, .06), "MilitaryGreen", root, .02)
+        for y in (-2.0, -0.7, 0.7, 2.0):
+            box("FenderSupport", (1.79 * side, y, 1.12), (.08, .12, .12), "BlackSteel", root, .01)
+        box("MudFlapFront", (1.79 * side, 2.79, .98), (.45, .06, .36), "Rubber", root, .01)
+        box("MudFlapRear", (1.79 * side, -2.79, .98), (.45, .06, .36), "Rubber", root, .01)
+        for y in (-1.65, 0, 1.65):
+            tube("ReturnRoller", (1.64 * side, y, 1.00), (1.82 * side, y, 1.00),
+                 .10, "Anodized", root, 12)
+        tube("DriveSprocket", (1.62 * side, 2.56, .55), (1.84 * side, 2.56, .55),
+             .36, "Anodized", root, 16)
+        tube("IdlerWheel", (1.62 * side, -2.56, .55), (1.84 * side, -2.56, .55),
+             .36, "Anodized", root, 16)
+        tube("TowCable", (1.91 * side, -2.45, 1.20), (1.91 * side, 2.45, 1.20),
+             .035, "Steel", root, 8)
+        for y in (-2.0, -1.0, 0, 1.0, 2.0):
+            box("CableClamp", (1.91 * side, y, 1.20), (.08, .06, .08), "BlackSteel", root, .005)
+        tube("ShovelHandle", (1.90 * side, -1.55, 1.26), (1.90 * side, -2.15, 1.26),
+             .022, "Titanium", root, 8)
+        box("ShovelBlade", (1.90 * side, -2.32, 1.26), (.06, .30, .16), "Steel", root, .01)
+        box("TailLight", (.918 * side, -2.85, 1.02), (.18, .05, .10), "StopLamp", root, .01)
+
+    for side in (-1, 1):
+        for index in range(3):
+            box("SpareTrack", (1.18 * side, -.75 - index * .16, .62), (.05, .13, .22),
+                "Anodized", turret, .01)
+            tube("SmokeLauncher", (1.20 * side, .02 + index * .09, .58),
+                 (1.27 * side, .26 + index * .09, .66), .055, "BlackSteel", turret, 10)
+    for dx, dy in ((-.15, -.15), (.15, -.15), (-.15, .15), (.15, .15)):
+        box("Periscope", (-.501 + dx, -.393 + dy, .80), (.10, .06, .08),
+            "BlackSteel", turret, .01)
+    box("MGmount", (.55, -.55, .82), (.22, .30, .18), "BlackSteel", turret, .02)
+    box("MGReceiver", (.55, -.38, .95), (.14, .42, .16), "Graphite", turret, .02)
+    tube("MGBarrel", (.55, -.18, .96), (.55, .55, .96), .035, "BlackSteel", turret, 10, .025)
+    box("AmmoBox", (.55, -.62, .92), (.16, .20, .14), "MilitaryGreen", turret, .02)
+    box("StowageBasket", (0, -1.02, .54), (1.40, .35, .25), "BlackSteel", turret, .02)
+    box("BasketLid", (0, -1.02, .68), (1.44, .39, .04), "MilitaryGreen", turret, .01)
+
+    tube("DriverHatchRim", (-.48, 1.75, 1.49), (-.48, 1.75, 1.52), .28, "BlackSteel", root, 20)
+    tube("DriverHatch", (-.48, 1.75, 1.51), (-.48, 1.75, 1.54), .25, "MilitaryGreen", root, 20)
+    for side in (-1, 1):
+        box("EngineGrille", (side * .55, -1.55, 1.49), (.55, .95, .03), "BlackSteel", root, .01)
+        for row in range(5):
+            box("EngineSlat", (side * .55, -1.95 + row * .18, 1.51), (.50, .03, .02),
+                "Anodized", root)
+        box("FenderEdge", (1.98 * side, 0, 1.19), (.03, 5.55, .07), "BlackSteel", root, .01)
+    faced_plate("TurretCamo", [
+        (.22, .12, .66), (.72, .02, .67), (.62, -.28, .65), (.18, -.18, .66),
+    ], (0, 0, .008), "CeramicOlive", turret, .004)
+    faced_plate("TurretCamo", [
+        (-.20, .30, .66), (-.65, .15, .67), (-.55, -.10, .65), (-.15, -.05, .66),
+    ], (0, 0, .008), "CeramicOlive", turret, .004)
+
     box("CollisionGuide-noimp", (0, 0, .81), (3.76, 5.65, 1.52), "Graphite", root)
     batch_children(turret, "TurretMesh")
     batch_children(barrel, "BarrelMesh")
@@ -792,6 +1046,10 @@ def build_helicopter():
             (1.457, -.727, .769), (.677, -.549, .762),
         ], "AircraftGray", .041)
         box("HeatExhaust", (.471 * side, -1.069, 1.643), (.294, .343, .2), "BlackSteel", root, .052)
+        tube("ExhaustPipe", (.471 * side, -1.22, 1.64), (.471 * side, -1.55, 1.68),
+             .09, "BlackSteel", root, 12)
+        tube("ExhaustRing", (.471 * side, -1.53, 1.68), (.471 * side, -1.56, 1.68),
+             .10, "BlackSteel", root, 12)
         for slot in range(4):
             box("RadiatorLouver", (.543 * side, -.94 + slot * .145, 1.648),
                 (.067, .085, .108), "BlackSteel", root, .009)
@@ -832,10 +1090,17 @@ def build_helicopter():
     rotor = pivot("MainRotor", (0, -.465, 2.135), root)
     tube("Mast", (0, 0, -.235), (0, 0, .097), .093, "Titanium", rotor, 16)
     tube("RotorHub", (0, 0, -.054), (0, 0, .069), .211, "BlackSteel", rotor, 20)
+    annulus("Swashplate", .18, .30, .022, "Titanium", rotor)
+    tube("RotorCap", (0, 0, .065), (0, 0, .135), .155, "Titanium", rotor, 20, .105)
+    for index in range(4):
+        angle = math.pi * index / 2
+        tube("PitchLink", (.16 * math.cos(angle), .16 * math.sin(angle), .025),
+             (.225 * math.cos(angle), .225 * math.sin(angle), .10), .018, "Titanium", rotor, 8)
     for index in range(4):
         angle = math.pi * index / 2
         blade_root = pivot("BladeArm", (0, 0, 0), rotor)
         blade_root.rotation_euler.z = angle
+        box("BladeGrip", (.30, 0, .025), (.26, .11, .085), "BlackSteel", blade_root, .02)
         faced_plate("TaperedRotor", [
             (.195, -.081, .03), (.913, -.174, .052), (3.798, -.212, .038),
             (4.788, -.067, .012), (4.669, .068, .03), (1.142, .129, .066),
@@ -843,8 +1108,10 @@ def build_helicopter():
         faced_plate("RotorFlash", [(4.039, -.174, .042), (4.366, -.127, .032),
                                    (4.331, .082, .041), (4.03, .093, .046)],
                     (0, 0, -.006), "Ceramic", blade_root, .001)
+        box("BladeTipCap", (4.70, 0, .035), (.18, .16, .055), "Ceramic", blade_root, .012)
         batch_children(blade_root, "BladeMesh")
     tail = pivot("TailRotor", (.117, -5.484, 1.999), root)
+    box("TailGearbox", (-.09, 0, 0), (.18, .30, .26), "AircraftGray", tail, .03)
     tube("TailHub", (0, 0, 0), (.235, 0, 0), .13, "BlackSteel", tail, 16)
     for index in range(4):
         angle = math.tau * index / 4
@@ -852,6 +1119,63 @@ def build_helicopter():
                     (.031, .61, .122), "AircraftGray", tail, .011)
         blade.rotation_euler.x = angle + .09
     batch_children(tail, "TailRotorMesh")
+    # Cockpit structure: frames, sills and hinges read as real doors and glass.
+    for side in (-1, 1):
+        box("CockpitFrameFront", (side * .735, .93, 1.06), (.05, .05, .72), "AircraftGray", root, .008)
+        box("CockpitFrameRear", (side * .735, -.62, 1.04), (.05, .05, .78), "AircraftGray", root, .008)
+        box("CockpitSill", (side * .73, .15, .76), (.05, 1.62, .06), "AircraftGray", root, .008)
+        box("CockpitHeader", (side * .70, .15, 1.46), (.05, 1.62, .05), "AircraftGray", root, .008)
+        box("WindowDivider", (side * .735, .18, 1.10), (.05, .04, .68), "AircraftGray", root, .006)
+        for y in (-.58, .86):
+            box("DoorHinge", (side * .755, y, .95), (.03, .07, .10), "BlackSteel", root, .006)
+        # Engine intakes and heat shields above the cabin.
+        box("EngineIntake", (side * .46, -.82, 1.58), (.24, .42, .22), "BlackSteel", root, .03)
+        box("IntakeLip", (side * .47, -.62, 1.58), (.20, .03, .18), "Titanium", root, .01)
+        for index in range(3):
+            box("IntakeSlat", (side * .46, -.64 + index * .07, 1.58), (.18, .012, .012), "Graphite", root)
+        box("HeatShield", (side * .50, -1.07, 1.78), (.35, .40, .04), "Titanium", root, .01)
+        # Tail boom panel breaks and a unit stripe sized cleanly to the tapered boom.
+        for index in range(3):
+            box("TailPanelLine", (side * .16, -3.0 - index * .62, 1.38), (.014, .016, .18), "BlackSteel", root)
+        for index, (band_y, band_z, band_r) in enumerate(((-2.9, 1.32, .258), (-3.8, 1.39, .218), (-4.6, 1.43, .178))):
+            tube("TailBand", (0, band_y, band_z), (0, band_y + .016, band_z),
+                 band_r, "BlackSteel", root, 16)
+        box("UnitMarkBorder", (side * .28, -3.05, 1.33), (.012, .34, .18), "BlackSteel", root, .004)
+        box("UnitMark", (side * .288, -3.05, 1.33), (.006, .30, .14), "Ceramic", root)
+        box("FuselageSeamH", (side * .708, .05, .94), (.012, 1.45, .016), "BlackSteel", root, .002)
+        for seam_y in (-0.52, -0.05, 0.42):
+            box("FuselageSeamV", (side * .708, seam_y, .98), (.012, .016, .42), "BlackSteel", root, .002)
+        faced_plate("TailStripe", [
+            (side * .155, -4.75, 1.46), (side * .155, -2.55, 1.35),
+            (side * .155, -2.55, 1.29), (side * .155, -4.75, 1.40),
+        ], (side * .008, 0, 0), "CeramicBlue", root)
+        box("TailplaneEndplate", (side * .846, -4.57, 1.50), (.035, .61, .18), "AircraftGray", root, .01)
+        tube("NosePitot", (side * .38, 2.02, .82), (side * .38, 2.34, .82), .015, "Titanium", root, 8)
+    # Belly antenna, searchlight and rescue hoist.
+    tube("BellyAntenna", (0, -3.1, .98), (0, -3.55, .46), .012, "BlackSteel", root, 8)
+    tube("Searchlight", (.28, 2.20, .48), (.28, 2.26, .48), .062, "Lamp", root, 16)
+    tube("ChinGunMount", (0, 2.12, .40), (0, 2.12, .30), .08, "BlackSteel", root, 12)
+    box("ChinGunBody", (0, 2.16, .34), (.16, .22, .12), "Graphite", root, .02)
+    tube("ChinGunBarrel", (0, 2.30, .35), (0, 2.62, .35), .025, "BlackSteel", root, 8)
+    tube("HoistArm", (.72, -.20, 1.14), (1.02, -.20, 1.14), .05, "AircraftGray", root, 12)
+    tube("HoistCable", (1.02, -.20, 1.14), (1.02, -.20, .72), .018, "BlackSteel", root, 8)
+    box("SkidStep", (.998, .20, .14), (.18, .30, .04), "BlackSteel", root, .01)
+    box("SkidStep", (.998, -.80, .14), (.18, .30, .04), "BlackSteel", root, .01)
+    tube("TailSkid", (0, -4.85, .92), (0, -5.15, .55), .028, "BlackSteel", root, 8)
+    for side in (-1, 1):
+        box("SkidWear", (side * .86, .05, .035), (.09, 2.5, .018), "Steel", root, .004)
+    tube("Wiper", (-.26, 1.96, 1.13), (.26, 1.96, 1.13), .012, "BlackSteel", root, 8)
+    box("WindshieldPost", (0, 2.02, 1.02), (.04, .05, .16), "AircraftGray", root, .006)
+    for side in (-1, 1):
+        box("DoorOutline", (side * .742, -.60, 1.05), (.012, .012, .62), "BlackSteel", root)
+        box("DoorOutline", (side * .742, .90, 1.06), (.012, .012, .58), "BlackSteel", root)
+        box("CabinStep", (side * .70, -.10, .62), (.18, .35, .04), "BlackSteel", root, .008)
+    faced_plate("TailAntenna", [
+        (0, -3.40, 1.52), (0, -3.55, 1.72), (0, -3.62, 1.72), (0, -3.48, 1.52),
+    ], (.008, 0, 0), "BlackSteel", root)
+    box("UnitMarkBorder", (0, -3.20, 1.505), (.16, .44, .018), "BlackSteel", root, .004)
+    box("UnitMark", (0, -3.20, 1.516), (.12, .38, .008), "Ceramic", root)
+
     for side in (-1, 1):
         faced_plate("CrewDoorAccent", [
             (.706 * side, -.62, .76), (.758 * side, -.36, .86),
@@ -934,7 +1258,10 @@ def build_stage():
     for x in (-8.84, 8.84):
         box("EdgeLightHousing", (x, -6.03, -.043), (.19, 2.58, .363), "BlackSteel", root, .027)
         box("EdgeLight", (x, -6.03, .147), (.055, 2.47, .029), "WarmLight", root, .008)
-    batch_children(root, "BayArchitecture", ("Deck-col",))
+    bay = batch_children(root, "BayArchitecture", ("Deck-col",))
+    if bay is not None:
+        bpy.context.view_layer.objects.active = bay
+        bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
 
 
 def export_model(name, build):

@@ -20,12 +20,15 @@ float cloud_shape(vec2 p) {
 void sky() {
 	vec3 direction = EYEDIR;
 	float horizon = pow(1.0 - clamp(direction.y, 0.0, 1.0), 2.4);
-	vec3 deep_night = vec3(0.013, 0.024, 0.061);
-	vec3 top = mix(deep_night, vec3(0.14, 0.35, 0.62), daylight);
-	vec3 edge = mix(vec3(0.075, 0.117, 0.19), vec3(0.61, 0.74, 0.79), daylight);
+	vec3 deep_night = vec3(0.05, 0.09, 0.18);
+	vec3 top = mix(deep_night, vec3(0.16, 0.38, 0.66), daylight);
+	vec3 edge = mix(vec3(0.14, 0.21, 0.34), vec3(0.64, 0.76, 0.82), daylight);
 	float toward_sun = max(dot(direction, sun_direction), 0.0);
 	edge = mix(edge, vec3(0.95, 0.44, 0.23), twilight * (0.35 + 0.6 * pow(toward_sun, 3.0)));
 	vec3 sky_color = mix(top, edge, horizon);
+	float ground_fade = smoothstep(0.0, -0.45, direction.y);
+	vec3 ground_bounce = mix(vec3(0.14, 0.17, 0.24), vec3(0.40, 0.41, 0.39), daylight);
+	sky_color = mix(sky_color, ground_bounce, ground_fade);
 	if (!AT_CUBEMAP_PASS) {
 		vec2 cloud_uv = direction.xz / max(0.19, direction.y + 0.24);
 		float shape = cloud_shape(cloud_uv * 2.8) * 0.63 + cloud_shape(cloud_uv * 7.7) * 0.37;

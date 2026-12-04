@@ -38,7 +38,8 @@ func _integrate_forces(physics: PhysicsDirectBodyState3D) -> void:
 		return
 	var active: bool = has_controls()
 	var desired_steer: float = command.steering if active else 0.0
-	_steer = move_toward(_steer, desired_steer, physics.step * 3.5)
+	var steer_rate: float = 6.2 if absf(desired_steer) < 0.05 else 4.6
+	_steer = move_toward(_steer, desired_steer, physics.step * steer_rate)
 	var frame: Transform3D = physics.transform
 	var up: Vector3 = frame.basis.y.normalized()
 	var forward: Vector3 = -frame.basis.z.normalized()

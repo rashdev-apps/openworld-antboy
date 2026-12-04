@@ -67,7 +67,9 @@ func _physics_process(delta: float) -> void:
 	if in_transition:
 		_player.suit.animate_vehicle_access(progress, vehicle.kind != BaseVehicle.Kind.CAR, delta)
 	var camera_heading: Vector3 = _camera_forward if vehicle.kind == BaseVehicle.Kind.TANK else vehicle.heading()
-	_player.view.follow_vehicle(vehicle.chase.global_position, camera_heading, vehicle.chase_distance, delta)
+	var vehicle_speed: float = vehicle.linear_velocity.slide(Vector3.UP).length()
+	var boosting: bool = vehicle.has_controls() and vehicle.command.boost and vehicle_speed > 2.0
+	_player.view.follow_vehicle(vehicle.chase.global_position, camera_heading, vehicle.chase_distance, delta, vehicle_speed, boosting)
 	_next_hud -= delta
 	if _next_hud <= 0.0:
 		_next_hud = 0.09
@@ -207,12 +209,17 @@ func _restore_rider_collision(vehicle: BaseVehicle) -> void:
 
 
 func _update_command(vehicle: BaseVehicle) -> void:
-	var axes: Vector2 = (
-		Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") + _player.touch_move
-	).limit_length()
 	var command: VehicleCommand = vehicle.command
-	command.steering = axes.x
-	command.throttle = -axes.y
+	if vehicle.kind == BaseVehicle.Kind.HELICOPTER:
+		var axes: Vector2 = (
+			Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back") + _player.touch_move
+		).limit_length()
+		command.steering = axes.x
+		command.throttle = -axes.y
+	else:
+		# Independent steering and throttle axes give full acceleration while cornering.
+		command.steering = clampf(Input.get_axis(&"move_left", &"move_right") + _player.touch_move.x, -1.0, 1.0)
+		command.throttle = clampf(Input.get_axis(&"move_back", &"move_forward") - _player.touch_move.y, -1.0, 1.0)
 	if vehicle.kind == BaseVehicle.Kind.CAR:
 		var gas: bool = _hud.vehicle_action_pressed(AntboyHUD.VehicleAction.GAS)
 		var reverse: bool = _hud.vehicle_action_pressed(AntboyHUD.VehicleAction.REVERSE)

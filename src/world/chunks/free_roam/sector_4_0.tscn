@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/world/sector_4_0.glb" id="1"]
 [ext_resource type="Script" path="res://src/world/open_world/world_chunk.gd" id="2"]
@@ -26,6 +26,12 @@ size = Vector3(36.00000, 11.78000, 34.00000)
 
 [sub_resource type="BoxOccluder3D" id="O3"]
 size = Vector3(34.56000, 11.30880, 32.64000)
+
+[sub_resource type="BoxShape3D" id="C4"]
+size = Vector3(2.20000, 1.20000, 1.60000)
+
+[sub_resource type="BoxShape3D" id="C5"]
+size = Vector3(2.20000, 1.20000, 1.60000)
 
 [node name="sector_4_0" type="Node3D"]
 script = ExtResource("2")
@@ -80,3 +86,19 @@ shape = SubResource("C3")
 
 [node name="O3" type="OccluderInstance3D" parent="Collision/C3"]
 occluder = SubResource("O3")
+
+[node name="C4" type="StaticBody3D" parent="Collision"]
+position = Vector3(59.00000, 0.60000, 59.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C4"]
+shape = SubResource("C4")
+
+[node name="C5" type="StaticBody3D" parent="Collision"]
+position = Vector3(239.00000, 0.60000, 59.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C5"]
+shape = SubResource("C5")

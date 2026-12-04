@@ -13,10 +13,15 @@ float softbox(vec3 direction, vec3 axis, float width, float height) {
 
 void sky() {
 	vec3 direction = EYEDIR;
-	vec3 ceiling = vec3(0.135, 0.155, 0.19) * max(direction.y, 0.0);
-	float key = softbox(direction, normalize(vec3(0.66, 0.62, -0.68)), 0.35, 0.23);
-	float rim = softbox(direction, normalize(vec3(-0.42, 0.55, 0.77)), 0.48, 0.20);
-	COLOR = vec3(0.065, 0.079, 0.102) + ceiling
-		+ key * vec3(2.35, 2.12, 1.77)
-		+ rim * vec3(0.65, 1.21, 1.92);
+	float up_factor = smoothstep(-0.25, 0.75, direction.y);
+	vec3 floor_bounce = vec3(0.20, 0.23, 0.28);
+	vec3 ceiling = vec3(0.36, 0.42, 0.50);
+	vec3 base = mix(floor_bounce, ceiling, up_factor);
+	float key = softbox(direction, normalize(vec3(0.66, 0.58, -0.64)), 0.58, 0.42);
+	float rim = softbox(direction, normalize(vec3(-0.46, 0.52, 0.74)), 0.65, 0.36);
+	float fill = softbox(direction, normalize(vec3(-0.62, 0.28, -0.58)), 0.70, 0.45);
+	COLOR = base
+		+ key * vec3(0.55, 0.52, 0.46)
+		+ rim * vec3(0.28, 0.40, 0.58)
+		+ fill * vec3(0.24, 0.28, 0.34);
 }

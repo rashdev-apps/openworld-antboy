@@ -7,9 +7,13 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/BarlowCondensed-Bold.ttf" id="4"]
 
+[ext_resource type="Texture2D" path="res://assets/textures/pbr/processed/concrete_floor_worn_001_alb.jpg" id="6"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/contact_shadow.png" id="7"]
+
 [sub_resource type="Gradient" id="BackdropGradient"]
 offsets = PackedFloat32Array(0, 0.65, 1)
-colors = PackedColorArray(0.075, 0.122, 0.148, 1, 0.029, 0.043, 0.055, 1, 0.013, 0.02, 0.026, 1)
+colors = PackedColorArray(0.20, 0.27, 0.36, 1, 0.10, 0.14, 0.20, 1, 0.05, 0.075, 0.11, 1)
 
 [sub_resource type="GradientTexture2D" id="Backdrop"]
 gradient = SubResource("BackdropGradient")
@@ -19,7 +23,7 @@ fill = 1
 
 [sub_resource type="Gradient" id="InterfaceGradient"]
 offsets = PackedFloat32Array(0, 0.46, 1)
-colors = PackedColorArray(0.042, 0.047, 0.06, 0.985, 0.042, 0.047, 0.06, 0.85, 0.042, 0.047, 0.06, 0)
+colors = PackedColorArray(0.042, 0.052, 0.072, 0.68, 0.042, 0.052, 0.072, 0.36, 0.042, 0.052, 0.072, 0)
 
 [sub_resource type="GradientTexture2D" id="InterfaceScrim"]
 gradient = SubResource("InterfaceGradient")
@@ -37,15 +41,47 @@ sky_material = SubResource("ReflectionMaterial")
 background_mode = 3
 sky = SubResource("StudioSky")
 ambient_light_source = 2
-ambient_light_color = Color(0.74, 0.80, 0.95, 1)
-ambient_light_energy = 0.61
-ambient_light_sky_contribution = 0.0
+ambient_light_color = Color(0.76, 0.82, 0.92, 1)
+ambient_light_energy = 1.15
+ambient_light_sky_contribution = 0.25
 reflected_light_source = 2
-tonemap_mode = 3
-fog_enabled = true
-fog_light_color = Color(0.071, 0.093, 0.132, 1)
-fog_light_energy = 0.44
-fog_density = 0.021
+tonemap_mode = 2
+tonemap_exposure = 1.18
+glow_enabled = true
+glow_intensity = 0.14
+glow_strength = 0.5
+glow_bloom = 0.02
+glow_blend_mode = 1
+glow_hdr_threshold = 1.25
+adjustment_enabled = true
+adjustment_brightness = 1.05
+adjustment_contrast = 1.02
+adjustment_saturation = 1.04
+fog_enabled = false
+
+[sub_resource type="StandardMaterial3D" id="ShadowMaterial"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("7")
+albedo_color = Color(1, 1, 1, 1)
+cull_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="DeckMaterial"]
+albedo_texture = ExtResource("6")
+albedo_color = Color(0.5, 0.52, 0.56, 1)
+roughness = 0.9
+metallic = 0.0
+uv1_scale = Vector3(3, 3, 3)
+
+[sub_resource type="CylinderMesh" id="DeckDisc"]
+top_radius = 4.5
+bottom_radius = 4.5
+height = 0.04
+radial_segments = 64
+rings = 1
+
+[sub_resource type="PlaneMesh" id="ShadowPlane"]
+size = Vector2(10, 10)
 
 [sub_resource type="ButtonGroup" id="Models"]
 
@@ -71,25 +107,52 @@ environment = SubResource("BayEnvironment")
 
 [node name="KeyLight" type="DirectionalLight3D" parent="."]
 unique_name_in_owner = true
-rotation_degrees = Vector3(-49, 139, 0)
-light_color = Color(1, 0.94, 0.87, 1)
-light_energy = 1.35
+rotation_degrees = Vector3(-46, 137, 0)
+light_color = Color(1, 0.95, 0.89, 1)
+light_energy = 2.25
 shadow_enabled = true
-shadow_blur = 1.3
+shadow_blur = 3.2
+shadow_bias = 0.03
+shadow_normal_bias = 0.5
+light_angular_distance = 1.2
 directional_shadow_mode = 0
-directional_shadow_max_distance = 23.0
+directional_shadow_max_distance = 30.0
 
 [node name="RimLight" type="OmniLight3D" parent="."]
-position = Vector3(-2.9, 3.7, 2.15)
-light_color = Color(0.49, 0.72, 1, 1)
-light_energy = 3.7
-omni_range = 13.0
+position = Vector3(-1.4, 3.6, 3.8)
+light_color = Color(0.68, 0.82, 1, 1)
+light_energy = 2.10
+omni_range = 18.0
 
 [node name="FillLight" type="OmniLight3D" parent="."]
-position = Vector3(-2.4, 3.1, -2.8)
-light_color = Color(0.88, 0.93, 1, 1)
-light_energy = 1.15
-omni_range = 12.0
+position = Vector3(-2.8, 2.6, -2.6)
+light_color = Color(0.86, 0.92, 1, 1)
+light_energy = 1.75
+omni_range = 18.0
+
+[node name="CameraFill" type="OmniLight3D" parent="."]
+position = Vector3(3.4, 2.0, -3.4)
+light_color = Color(1, 0.96, 0.91, 1)
+light_energy = 1.65
+omni_range = 18.0
+
+[node name="TopFill" type="OmniLight3D" parent="."]
+position = Vector3(0, 6.4, 0)
+light_color = Color(0.9, 0.94, 1, 1)
+light_energy = 0.78
+omni_range = 20.0
+
+[node name="ContactDeck" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.025, 0)
+mesh = SubResource("DeckDisc")
+material_override = SubResource("DeckMaterial")
+
+[node name="ContactShadow" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 0.004, 0)
+cast_shadow = 0
+mesh = SubResource("ShadowPlane")
+material_override = SubResource("ShadowMaterial")
 
 [node name="Chunks" type="Node3D" parent="."]
 unique_name_in_owner = true

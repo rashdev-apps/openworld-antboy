@@ -30,6 +30,7 @@ var _stride: float = 0.0
 var _anim: AnimationPlayer
 var _clip: StringName = &""
 var _clip_ready: bool = false
+var _prev_attack: float = 0.0
 
 const LOOPING_CLIPS: Array[StringName] = [&"idle", &"walk", &"run", &"climb", &"carry"]
 const REQUIRED_CLIPS: Array[StringName] = [&"idle", &"walk", &"run", &"jump", &"attack"]
@@ -138,13 +139,17 @@ func _drive_clips(
 		wanted = &"walk"
 
 	if wanted != _clip:
-		_play_clip(wanted, 0.06 if wanted == &"attack" else 0.18)
+		_play_clip(wanted, 0.06 if wanted == &"attack" else 0.16)
+	elif wanted == &"attack" and attack > _prev_attack + 0.15:
+		_anim.stop()
+		_anim.play(&"attack", 0.04)
+	_prev_attack = attack
 
 	match wanted:
 		&"walk":
-			_anim.speed_scale = clampf(scaled_speed / 2.1, 0.55, 1.65)
+			_anim.speed_scale = clampf(scaled_speed / 2.85, 0.65, 1.50)
 		&"run":
-			_anim.speed_scale = clampf(scaled_speed / 5.6, 0.7, 1.5)
+			_anim.speed_scale = clampf(scaled_speed / 5.80, 0.75, 1.40)
 		&"climb":
 			_anim.speed_scale = clampf(0.8 + scaled_speed * 0.06, 0.6, 1.4)
 		_:

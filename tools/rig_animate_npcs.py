@@ -273,91 +273,133 @@ def keyed_clip(armature, axes, name, keys, interpolation="BEZIER") -> None:
     finish_action(armature, action, keys[0][0], keys[-1][0], interpolation)
 
 
+def catmull_rom_periodic(values, t):
+    count = len(values)
+    scaled = (t % 1.0) * count
+    idx = int(math.floor(scaled))
+    u = scaled - idx
+    p0 = values[(idx - 1) % count]
+    p1 = values[idx % count]
+    p2 = values[(idx + 1) % count]
+    p3 = values[(idx + 2) % count]
+    u2 = u * u
+    u3 = u2 * u
+    return 0.5 * (
+        (2.0 * p1)
+        + (-p0 + p2) * u
+        + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2
+        + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3
+    )
+
+
 def idle(t):
     phase = math.tau * t
     breathe = math.sin(phase)
     sway = math.sin(phase + 0.6)
     rotations = {
-        "Spine": (0.030 + 0.025 * breathe, 0.0, 0.020 * sway),
-        "Chest": (0.018 + 0.015 * breathe, 0.0, 0.015 * sway),
-        "Head": (-0.025 * breathe, 0.030 * sway, -0.030 * sway),
-        "UpperArm.L": (0.050 + 0.040 * breathe, 0.0, -0.06),
-        "UpperArm.R": (0.050 + 0.040 * math.sin(phase + 0.35), 0.0, 0.06),
-        "Forearm.L": (-0.060 - 0.030 * breathe, 0.0, 0.0),
-        "Forearm.R": (-0.060 - 0.030 * breathe, 0.0, 0.0),
-        "Thigh.L": (0.015 * sway, 0.0, 0.0),
-        "Thigh.R": (-0.015 * sway, 0.0, 0.0),
+        "Hips": (0.0, 0.0, 0.02 * sway),
+        "Spine": (-0.020 - 0.015 * breathe, 0.0, -0.020 * sway),
+        "Chest": (-0.012 - 0.010 * breathe, 0.0, 0.010 * sway),
+        "Head": (0.020 + 0.015 * breathe, 0.0, 0.040 * math.sin(phase * 0.5 + 0.3)),
+        "UpperArm.L": (0.03 + 0.025 * breathe, 0.05, 0.0),
+        "UpperArm.R": (0.03 + 0.025 * math.sin(phase + 0.35), -0.05, 0.0),
+        "Forearm.L": (0.20 + 0.03 * breathe, 0.0, 0.0),
+        "Forearm.R": (0.20 + 0.03 * breathe, 0.0, 0.0),
+        "Thigh.L": (0.03 + 0.012 * sway, 0.02, 0.0),
+        "Thigh.R": (0.01 - 0.012 * sway, -0.02, 0.0),
+        "Shin.L": (-0.05, 0.0, 0.0),
+        "Shin.R": (-0.04, 0.0, 0.0),
     }
-    return rotations, (0.0, 0.0, 0.010 * breathe - 0.005)
+    return rotations, (0.008 * sway, 0.0, 0.007 * breathe - 0.004)
 
 
 def walk(t):
     phase = math.tau * t
-    stride = math.sin(phase)
-    bounce = math.cos(phase * 2.0)
-    lift_l = max(0.0, -stride)
-    lift_r = max(0.0, stride)
+    t_r = (t + 0.5) % 1.0
+    thigh_curve = (0.42, 0.22, 0.00, -0.22, -0.34, -0.16, 0.14, 0.38)
+    shin_curve = (-0.06, -0.20, -0.06, -0.14, -0.36, -0.76, -0.84, -0.24)
+    foot_world_curve = (0.18, 0.00, 0.00, -0.14, -0.30, -0.10, 0.02, 0.14)
+    hip_z_curve = (-0.024, -0.014, 0.018, 0.002, -0.024, -0.014, 0.018, 0.002)
+
+    thigh_l = catmull_rom_periodic(thigh_curve, t)
+    thigh_r = catmull_rom_periodic(thigh_curve, t_r)
+    shin_l = min(-0.04, catmull_rom_periodic(shin_curve, t))
+    shin_r = min(-0.04, catmull_rom_periodic(shin_curve, t_r))
+    foot_l = catmull_rom_periodic(foot_world_curve, t) - (thigh_l + shin_l)
+    foot_r = catmull_rom_periodic(foot_world_curve, t_r) - (thigh_r + shin_r)
+
+    cos_p = math.cos(phase)
     rotations = {
-        "Hips": (0.016, 0.0, 0.035 * stride),
-        "Spine": (0.045 + 0.014 * bounce, 0.0, -0.045 * stride),
-        "Head": (-0.014 * bounce, 0.0, 0.025 * stride),
-        "UpperArm.L": (0.44 * stride, 0.0, -0.045),
-        "UpperArm.R": (-0.44 * stride, 0.0, 0.045),
-        "Forearm.L": (0.18 + 0.18 * abs(stride), 0.0, 0.0),
-        "Forearm.R": (0.18 + 0.18 * abs(stride), 0.0, 0.0),
-        "Thigh.L": (0.52 * stride, 0.0, 0.0),
-        "Thigh.R": (-0.52 * stride, 0.0, 0.0),
-        "Shin.L": (-0.12 - 0.56 * lift_l, 0.0, 0.0),
-        "Shin.R": (-0.12 - 0.56 * lift_r, 0.0, 0.0),
-        "Foot.L": (0.08 + 0.14 * lift_l, 0.0, 0.0),
-        "Foot.R": (0.08 + 0.14 * lift_r, 0.0, 0.0),
+        "Hips": (-0.02, 0.025 * math.sin(phase), -0.065 * cos_p),
+        "Spine": (-0.050 + 0.010 * math.sin(2.0 * phase), 0.0, 0.090 * cos_p),
+        "Head": (0.040, 0.0, -0.030 * cos_p),
+        "UpperArm.L": (-0.38 * cos_p + 0.02, 0.05, 0.0),
+        "UpperArm.R": (0.38 * cos_p + 0.02, -0.05, 0.0),
+        "Forearm.L": (0.38 - 0.14 * cos_p, 0.0, 0.0),
+        "Forearm.R": (0.38 + 0.14 * cos_p, 0.0, 0.0),
+        "Thigh.L": (thigh_l, 0.015, 0.0),
+        "Thigh.R": (thigh_r, -0.015, 0.0),
+        "Shin.L": (shin_l, 0.0, 0.0),
+        "Shin.R": (shin_r, 0.0, 0.0),
+        "Foot.L": (foot_l, 0.0, 0.0),
+        "Foot.R": (foot_r, 0.0, 0.0),
     }
-    return rotations, (0.0, 0.0, 0.016 * bounce)
+    return rotations, (0.0, 0.0, catmull_rom_periodic(hip_z_curve, t))
 
 
 def run(t):
     phase = math.tau * t
-    stride = math.sin(phase)
-    bounce = math.cos(phase * 2.0)
-    lift_l = max(0.0, -stride)
-    lift_r = max(0.0, stride)
+    t_r = (t + 0.5) % 1.0
+    thigh_curve = (0.72, 0.32, -0.14, -0.58, -0.45, 0.08, 0.64, 0.82)
+    shin_curve = (-0.20, -0.48, -0.24, -0.42, -1.00, -1.32, -1.04, -0.35)
+    foot_world_curve = (0.14, -0.02, -0.06, -0.38, -0.42, -0.16, 0.05, 0.14)
+    hip_z_curve = (-0.014, -0.042, -0.004, 0.036, -0.014, -0.042, -0.004, 0.036)
+
+    thigh_l = catmull_rom_periodic(thigh_curve, t)
+    thigh_r = catmull_rom_periodic(thigh_curve, t_r)
+    shin_l = min(-0.06, catmull_rom_periodic(shin_curve, t))
+    shin_r = min(-0.06, catmull_rom_periodic(shin_curve, t_r))
+    foot_l = catmull_rom_periodic(foot_world_curve, t) - (thigh_l + shin_l)
+    foot_r = catmull_rom_periodic(foot_world_curve, t_r) - (thigh_r + shin_r)
+
+    cos_p = math.cos(phase)
     rotations = {
-        "Hips": (0.040, 0.0, 0.070 * stride),
-        "Spine": (0.155 + 0.028 * bounce, 0.0, -0.080 * stride),
-        "Head": (-0.070 - 0.018 * bounce, 0.0, 0.040 * stride),
-        "UpperArm.L": (0.80 * stride - 0.08, 0.0, -0.035),
-        "UpperArm.R": (-0.80 * stride - 0.08, 0.0, 0.035),
-        "Forearm.L": (0.85 + 0.14 * abs(stride), 0.0, 0.0),
-        "Forearm.R": (0.85 + 0.14 * abs(stride), 0.0, 0.0),
-        "Thigh.L": (0.82 * stride - 0.05, 0.0, 0.0),
-        "Thigh.R": (-0.82 * stride - 0.05, 0.0, 0.0),
-        "Shin.L": (-0.26 - 0.96 * lift_l, 0.0, 0.0),
-        "Shin.R": (-0.26 - 0.96 * lift_r, 0.0, 0.0),
-        "Foot.L": (0.12 + 0.22 * lift_l, 0.0, 0.0),
-        "Foot.R": (0.12 + 0.22 * lift_r, 0.0, 0.0),
+        "Hips": (-0.05, 0.03 * math.sin(phase), -0.090 * cos_p),
+        "Spine": (-0.19 + 0.022 * math.cos(2.0 * phase), 0.0, 0.135 * cos_p),
+        "Head": (0.14, 0.0, -0.050 * cos_p),
+        "UpperArm.L": (-0.75 * cos_p + 0.08, 0.07, 0.0),
+        "UpperArm.R": (0.75 * cos_p + 0.08, -0.07, 0.0),
+        "Forearm.L": (1.20 - 0.16 * cos_p, 0.0, 0.0),
+        "Forearm.R": (1.20 + 0.16 * cos_p, 0.0, 0.0),
+        "Thigh.L": (thigh_l, 0.02, 0.0),
+        "Thigh.R": (thigh_r, -0.02, 0.0),
+        "Shin.L": (shin_l, 0.0, 0.0),
+        "Shin.R": (shin_r, 0.0, 0.0),
+        "Foot.L": (foot_l, 0.0, 0.0),
+        "Foot.R": (foot_r, 0.0, 0.0),
     }
-    return rotations, (0.0, 0.0, 0.036 * bounce + 0.008)
+    return rotations, (0.0, 0.0, catmull_rom_periodic(hip_z_curve, t))
 
 
 def attack_keys():
     zero = (0.0, 0.0, 0.0)
     return [
         (1, {}, zero),
-        (5, {"Spine": (0.05, 0.0, 0.30), "Head": (0.0, 0.0, -0.10),
-             "UpperArm.R": (-0.70, 0.0, 0.10), "Forearm.R": (1.05, 0.0, 0.0),
-             "UpperArm.L": (0.30, 0.0, -0.08), "Forearm.L": (0.50, 0.0, 0.0),
-             "Thigh.L": (0.12, 0.0, 0.0), "Thigh.R": (-0.12, 0.0, 0.0)},
+        (5, {"Spine": (-0.06, 0.0, -0.30), "Head": (0.04, 0.0, 0.12),
+             "UpperArm.R": (-0.65, -0.10, 0.0), "Forearm.R": (1.10, 0.0, 0.0),
+             "UpperArm.L": (0.35, 0.08, 0.0), "Forearm.L": (0.85, 0.0, 0.0),
+             "Thigh.L": (0.14, 0.0, 0.0), "Thigh.R": (-0.14, 0.0, 0.0)},
          (0.0, 0.0, -0.02)),
-        (9, {"Spine": (0.09, 0.0, -0.38), "Head": (-0.03, 0.0, 0.16),
-             "UpperArm.R": (1.55, 0.0, -0.14), "Forearm.R": (0.10, 0.0, 0.0),
+        (9, {"Spine": (-0.11, 0.0, 0.38), "Head": (0.06, 0.0, -0.18),
+             "UpperArm.R": (1.50, -0.08, 0.08), "Forearm.R": (0.12, 0.0, 0.0),
              "Hand.R": (0.08, 0.0, 0.0),
-             "UpperArm.L": (-0.40, 0.0, -0.05), "Forearm.L": (0.58, 0.0, 0.0),
-             "Thigh.L": (0.20, 0.0, 0.0), "Thigh.R": (-0.16, 0.0, 0.0),
-             "Shin.L": (0.12, 0.0, 0.0)},
-         (0.0, 0.0, -0.015)),
-        (14, {"Spine": (0.05, 0.0, -0.18), "Head": (-0.02, 0.0, 0.07),
-              "UpperArm.R": (0.95, 0.0, -0.08), "Forearm.R": (0.40, 0.0, 0.0),
-              "UpperArm.L": (-0.18, 0.0, -0.04), "Forearm.L": (0.50, 0.0, 0.0)},
+             "UpperArm.L": (-0.35, 0.08, 0.0), "Forearm.L": (0.95, 0.0, 0.0),
+             "Thigh.L": (0.24, 0.0, 0.0), "Thigh.R": (-0.20, 0.0, 0.0),
+             "Shin.L": (-0.18, 0.0, 0.0)},
+         (0.0, 0.0, -0.02)),
+        (14, {"Spine": (-0.06, 0.0, 0.18), "Head": (0.03, 0.0, -0.08),
+              "UpperArm.R": (0.90, -0.05, 0.0), "Forearm.R": (0.45, 0.0, 0.0),
+              "UpperArm.L": (0.08, 0.06, 0.0), "Forearm.L": (0.65, 0.0, 0.0)},
          zero),
         (21, {}, zero),
     ]
@@ -365,10 +407,12 @@ def attack_keys():
 
 def rig_model(name: str) -> None:
     source = MODELS / f"{name}.glb"
-    if not source.exists():
+    backup = BACKUP / f"{name}.static.glb"
+    load_path = backup if backup.exists() else source
+    if not load_path.exists():
         raise SystemExit(f"missing {source}")
     clear_scene()
-    bpy.ops.import_scene.gltf(filepath=str(source))
+    bpy.ops.import_scene.gltf(filepath=str(load_path))
     bpy.context.scene.render.fps = FPS
 
     root = bpy.data.objects.get("Civilian")
@@ -386,9 +430,9 @@ def rig_model(name: str) -> None:
     armature.animation_data_create()
     axes = bind_axes(armature)
 
-    sample_clip(armature, axes, "idle", (1, 91), idle)
-    sample_clip(armature, axes, "walk", (1, 31), walk)
-    sample_clip(armature, axes, "run", (1, 21), run)
+    sample_clip(armature, axes, "idle", (1, 91), idle, step=2)
+    sample_clip(armature, axes, "walk", (1, 31), walk, step=1)
+    sample_clip(armature, axes, "run", (1, 21), run, step=1)
     keyed_clip(armature, axes, "attack", attack_keys())
 
     for track in armature.animation_data.nla_tracks:
@@ -396,7 +440,6 @@ def rig_model(name: str) -> None:
 
     bpy.ops.object.select_all(action="SELECT")
     BACKUP.mkdir(parents=True, exist_ok=True)
-    backup = BACKUP / f"{name}.static.glb"
     if not backup.exists():
         shutil.copy2(source, backup)
 

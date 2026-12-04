@@ -24,20 +24,28 @@ LAST = 2
 MAP_PIXELS = 1280
 
 PALETTE.update({
-    "Road": ("303843", 0.02, 0.83), "Sidewalk": ("8E8174", 0.0, 0.85),
-    "Paint": ("E7D9AA", 0.02, 0.57), "Marsh": ("607352", 0.0, 0.89),
-    "Grass": ("708355", 0.02, 0.84), "Leaf": ("47664B", 0.0, 0.84),
-    "LeafLight": ("72905A", 0.0, 0.78), "Wood": ("655145", 0.0, 0.83),
-    "GlassFront": ("304F60", 0.23, 0.48), "GlassStripe": ("739A9E", 0.16, 0.55),
-    "Stone": ("9D9283", 0.03, 0.82), "Sand": ("A49C80", 0.01, 0.84),
-    "ConcreteWarm": ("999482", 0.02, 0.75), "MetalBlue": ("4A626E", 0.23, 0.51),
-    "RoofRed": ("9A6654", 0.05, 0.68), "CopperRust": ("9F6650", 0.12, 0.61),
-    "CargoGreen": ("5F7465", 0.15, 0.58), "Water": ("547E8E", 0.13, 0.31),
-    "WaterEdge": ("7EA3A4", 0.08, 0.39), "Tunnel": ("635D56", 0.0, 0.92),
-    "Terracotta": ("976952", 0.0, .86), "Mullion": ("455359", 0.12, .65),
-    "GlazedTeal": ("537E87", .17, .49), "GlassGold": ("98895E", .16, .62),
-    "Paver": ("AD9C87", 0.0, .91), "PaverShade": ("998C7B", 0.0, .91),
-    "TunnelFloor": ("888075", 0.0, 0.85), "TunnelRib": ("9F886F", 0.07, 0.74),
+    "Road": ("2E3640", 0.02, 0.86), "Sidewalk": ("B4A997", 0.0, 0.88),
+    "Paint": ("F2E4B8", 0.02, 0.55), "Marsh": ("5E7550", 0.0, 0.90),
+    "Grass": ("6E8A52", 0.02, 0.86), "Leaf": ("3F6A45", 0.0, 0.84),
+    "LeafLight": ("7FA35A", 0.0, 0.78), "Wood": ("6B5345", 0.0, 0.85),
+    "GlassFront": ("223F4E", 0.30, 0.18), "GlassStripe": ("6FA0A6", 0.18, 0.35),
+    "Stone": ("A79A87", 0.03, 0.82), "Sand": ("B0A583", 0.01, 0.86),
+    "ConcreteWarm": ("A8A08D", 0.02, 0.78), "MetalBlue": ("425A68", 0.30, 0.45),
+    "RoofRed": ("A86550", 0.05, 0.68), "CopperRust": ("A96A50", 0.15, 0.60),
+    "CargoGreen": ("5A7565", 0.18, 0.56), "Water": ("4E7F92", 0.15, 0.22),
+    "WaterEdge": ("8AB3B4", 0.08, 0.32), "Tunnel": ("6B6158", 0.0, 0.92),
+    "Terracotta": ("A86A50", 0.0, .86), "Mullion": ("3D4C54", 0.18, .58),
+    "GlazedTeal": ("4E828D", .22, .38), "GlassGold": ("A8915E", .18, .50),
+    "Paver": ("C0AE96", 0.0, .92), "PaverShade": ("A99A85", 0.0, .92),
+    "TunnelFloor": ("8C8377", 0.0, 0.86), "TunnelRib": ("A88E72", 0.07, 0.76),
+    "Curb": ("C6BDAC", 0.0, 0.90), "Gutter": ("232A31", 0.05, 0.82),
+    "FoliageDeep": ("2A6337", 0.0, 0.80), "FoliageMid": ("458A3E", 0.0, 0.76),
+    "FoliageLight": ("7CBF47", 0.0, 0.70), "FlowerWarm": ("E3A34A", 0.0, 0.70),
+    "FlowerPink": ("D97E86", 0.0, 0.70), "AwningCoral": ("C0563F", 0.0, 0.80),
+    "AwningTeal": ("2F6F6B", 0.0, 0.80), "AwningCream": ("D8C49A", 0.0, 0.82),
+    "MetalDark": ("28323A", 0.40, 0.50), "HazardYellow": ("E7B33C", 0.10, 0.50),
+    "WindowWarm": ("FFC46E", 0.0, 0.30), "WindowCool": ("9FD4E0", 0.10, 0.26),
+    "BenchWood": ("8A6348", 0.0, 0.78), "TreeBark": ("6E4932", 0.0, 0.88), "SignGreen": ("2E6B55", 0.05, 0.55),
 })
 ZONE_ROWS = (
     ("park", "airbase", "airbase", "airbase", "airbase"),
@@ -133,17 +141,170 @@ def roads(cell):
     if cell.zone == "city":
         cell.box(67, 0.009, 176, 7.5, 0.016, 96, "Road")
         cell.box(97.5, 0.014, 224, 61, 0.014, 7.5, "Road")
+    # Raised kerbs and a dark gutter line frame every carriageway.
+    for side in (-1, 1):
+        cell.box(128 + side * 7.02, 0.070, 128, 0.18, 0.13, end, "Curb", far=False)
+        cell.box(128, 0.070, 128 + side * 7.02, end, 0.13, 0.18, "Curb", far=False)
+        cell.box(128 + side * 6.74, 0.023, 128, 0.32, 0.014, end, "Gutter", far=False)
+        cell.box(128, 0.023, 128 + side * 6.74, end, 0.014, 0.32, "Gutter", far=False)
+    # Zebra crossings and stop bars at the central junction.
+    for cross_z in (122.6, 133.4):
+        for i in range(8):
+            cell.box(121.9 + i * 1.72, 0.034, cross_z, 0.72, 0.016, 3.2, "Paint", far=False)
+    for cross_x in (122.6, 133.4):
+        for i in range(8):
+            cell.box(cross_x, 0.034, 121.9 + i * 1.72, 3.2, 0.016, 0.72, "Paint", far=False)
+    for side in (-1, 1):
+        cell.box(128, 0.034, 128 + side * 18.0, 13.2, 0.016, 0.55, "Paint", far=False)
+        cell.box(128 + side * 18.0, 0.034, 128, 0.55, 0.016, 13.2, "Paint", far=False)
+    for at in range(22, 242, 36):
+        for side in (-1, 1):
+            cell.box(128 + side * 6.32, 0.030, at, 0.46, 0.012, 0.86, "MetalDark", far=False)
     positions = (34, 82, 145, 173, 223) if cell.zone == "city" else (56, 146, 198)
     for at in positions:
         cell.lamps.append((119, 0.055, at, -math.pi / 2))
         cell.lamps.append((min(at, end - 8), 0.055, 137, 0))
 
 
+def bench(cell, x, z, along="z", back=-1):
+    if along == "z":
+        cell.box(x, 0.46, z, 0.66, 0.10, 1.90, "BenchWood", far=False, solid=True)
+        cell.box(x + back * 0.30, 0.76, z, 0.12, 0.60, 1.90, "BenchWood", far=False)
+        for dz in (-0.72, 0.72):
+            cell.box(x, 0.24, z + dz, 0.56, 0.48, 0.12, "BlackSteel", far=False)
+    else:
+        cell.box(x, 0.46, z, 1.90, 0.10, 0.66, "BenchWood", far=False, solid=True)
+        cell.box(x, 0.76, z + back * 0.30, 1.90, 0.60, 0.12, "BenchWood", far=False)
+        for dx in (-0.72, 0.72):
+            cell.box(x + dx, 0.24, z, 0.12, 0.48, 0.56, "BlackSteel", far=False)
+
+
+def market_stall(cell, x, z, awning="AwningCoral"):
+    cell.box(x, 0.45, z, 3.40, 0.90, 1.10, "BenchWood", far=False, solid=True)
+    cell.box(x, 0.94, z - 0.58, 3.40, 0.08, 1.20, "Wood", far=False)
+    for dx in (-1.55, 1.55):
+        for dz in (-1.05, 1.05):
+            cell.box(x + dx, 1.35, z + dz, 0.10, 2.70, 0.10, "MetalDark", far=False, solid=True)
+    for index in range(6):
+        cell.box(x - 1.50 + index * 0.60, 2.72, z, 0.60, 0.12, 2.30,
+                 awning if index % 2 else "AwningCream", far=False)
+    for index in range(3):
+        cell.box(x - 1.00 + index * 1.00, 1.06, z - 0.10, 0.60, 0.25, 0.50,
+                 "FlowerWarm" if index % 2 else "CargoGreen", far=False)
+    cell.box(x, 2.18, z + 1.14, 2.00, 0.50, 0.06, "SignGreen", far=False)
+
+
+def cafe_table(cell, x, z):
+    cell.box(x, 0.74, z, 0.90, 0.08, 0.90, "BenchWood", far=False)
+    cell.box(x, 0.37, z, 0.12, 0.74, 0.12, "MetalDark", far=False, solid=True)
+    for dx, dz in ((-0.78, 0.0), (0.78, 0.0), (0.0, -0.78), (0.0, 0.78)):
+        cell.box(x + dx, 0.45, z + dz, 0.44, 0.08, 0.44, "BenchWood", far=False)
+        cell.box(x + dx, 0.22, z + dz, 0.40, 0.44, 0.08, "MetalDark", far=False)
+    cell.box(x, 2.30, z, 0.12, 3.10, 0.12, "MetalDark", far=False)
+    cell.box(x, 3.80, z, 2.20, 0.10, 2.20, "AwningCream", far=False)
+
+
+def banner_pole(cell, x, z, flip=1):
+    cell.box(x, 2.10, z, 0.12, 4.20, 0.12, "MetalDark", far=False, solid=True)
+    cell.box(x + flip * 0.48, 3.35, z, 1.10, 1.80, 0.04, "AwningCoral", far=False)
+    cell.box(x + flip * 0.48, 4.30, z, 1.20, 0.08, 0.08, "MetalDark", far=False)
+
+
+def litter_bin(cell, x, z):
+    cell.box(x, 0.42, z, 0.42, 0.84, 0.42, "MetalDark", far=False, solid=True)
+    cell.box(x, 0.90, z, 0.50, 0.12, 0.50, "MetalBlue", far=False)
+
+
+def planter(cell, x, z, radius=0.9):
+    cell.box(x, 0.22, z, radius * 2.0, 0.44, radius * 2.0, "Terracotta", far=False, solid=True)
+    cell.box(x, 0.47, z, radius * 1.7, 0.10, radius * 1.7, "Grass", far=False)
+
+
+def bollard(cell, x, z):
+    cell.box(x, 0.50, z, 0.14, 1.00, 0.14, "MetalDark", far=False, solid=True)
+    cell.box(x, 0.98, z, 0.18, 0.08, 0.18, "HazardYellow", far=False)
+
+
+def street_sign(cell, x, z):
+    cell.box(x, 0.95, z, 0.08, 1.90, 0.08, "MetalDark", far=False)
+    cell.box(x, 1.90, z, 0.72, 0.50, 0.06, "SignGreen", far=False)
+
+
+def bus_shelter(cell, x, z):
+    for dz in (-1.40, 1.40):
+        for dx in (-0.55, 0.55):
+            cell.box(x + dx, 1.20, z + dz, 0.10, 2.40, 0.10, "MetalDark", far=False, solid=True)
+    cell.box(x, 2.46, z, 1.50, 0.12, 3.10, "MetalBlue", far=False)
+    cell.box(x - 0.55, 1.25, z, 0.06, 2.20, 2.80, "GlassFront", far=False)
+    cell.box(x, 0.48, z, 1.00, 0.10, 0.55, "BenchWood", far=False)
+    cell.box(x + 0.55, 2.05, z, 0.07, 0.55, 0.90, "HazardYellow", far=False)
+
+
+def furnish(cell, rng):
+    if cell.zone == "city":
+        for index, z in enumerate(range(18, 242, 30)):
+            if abs(z - 128) < 18:
+                continue
+            side = 1 if index % 2 == 0 else -1
+            x = 128 + side * 9.2
+            bench(cell, x, z)
+            litter_bin(cell, x, z + 2.35)
+        for z in range(26, 240, 44):
+            street_sign(cell, 136.3, z)
+        if abs(cell.x) <= 1 and abs(cell.z) <= 1:
+            bus_shelter(cell, 119.9, 104)
+        plaza_corners = {(155, 151), (187, 151), (155, 191), (187, 191)}
+        for tx, _, tz, scale in cell.trees:
+            if (tx, tz) in plaza_corners:
+                continue
+            if abs(tx - 128) < 15 or abs(tz - 128) < 15:
+                continue
+            planter(cell, tx, tz, 1.05 * scale + 0.35)
+    if cell.zone == "park":
+        for x, z in ((70, 70), (180, 80), (80, 180), (190, 190)):
+            if rng.random() < 0.72:
+                bench(cell, x, z, "x")
+        for x, z in ((110, 44), (150, 208), (44, 150), (208, 110)):
+            planter(cell, x, z, 1.25)
+            for i in range(4):
+                cell.box(x + (i - 1.5) * 0.48, 0.63, z, 0.34, 0.20, 0.34,
+                         "FlowerWarm" if i % 2 else "FlowerPink", far=False)
+    if cell.zone == "docks":
+        for x, z in ((60, 112), (150, 66), (100, 204), (200, 150)):
+            if rng.random() < 0.7:
+                cell.box(x, 0.16, z, 1.50, 0.32, 1.15, "Wood", far=False, solid=True)
+                cell.box(x, 0.57, z + 0.10, 1.05, 0.50, 0.85, "CargoGreen", far=False)
+    if cell.zone == "airbase":
+        for at in range(150, 241, 12):
+            for dx in (-34, 34):
+                cell.box(71 + dx, 0.060, at, 0.18, 0.12, 0.18, "HazardYellow", far=False)
+        for x, z in ((43, 45), (91, 45), (176, 45), (223, 45)):
+            if rng.random() < 0.65:
+                cell.box(x + 16, 0.60, z + 14, 2.20, 1.20, 1.60, "CargoGreen", far=False, solid=True)
+
+
 def skyline_tower(cell, x, z, w, h, d, skin, generation):
+    accent = generation.choice(("AwningCoral", "AwningTeal", "AwningCream"))
     cell.box(x, h * 0.5, z, w, h, d, skin, solid=True, climb=True, map_footprint=True, occluder=True)
+    # Podium: warm stone base, lit shopfronts and a projecting entrance canopy.
     cell.box(x, 1.85, z, w + 0.44, 3.7, d + 0.44, "Terracotta", far=False)
-    cell.box(x, h + 0.42, z, w + 0.4, 0.84, d + 0.4, "Mullion", far=False)
-    cell.box(x - w * 0.12, h + 1.55, z + 1.03, w * 0.4, 2.3, d * 0.45, "MetalBlue")
+    for side in (-1, 1):
+        for bay in range(3):
+            bx = x + (bay - 1) * w * 0.29
+            cell.box(bx, 1.92, z + side * (d / 2 + 0.27), w * 0.25, 2.5, 0.10,
+                     "WindowWarm" if bay == 1 else "WindowCool", far=False)
+            cell.box(bx, 2.02, z + side * (d / 2 + 0.66), w * 0.27, 0.09, 1.0,
+                     "WindowWarm" if bay == 1 else "WindowCool", far=False)
+        cell.box(x, 3.08, z + side * (d / 2 + 0.92), w * 0.44, 0.24, 1.8, accent, far=False)
+    # Corner pilasters and floor bands break the flat box silhouette.
+    for side in (-1, 1):
+        for along in (-1, 1):
+            cell.box(x + side * (w / 2 - 0.18), h * 0.5, z + along * (d / 2 - 0.18),
+                     0.52, h, 0.52, "Stone", far=False)
+    for level in (3.72, h * 0.5, h + 0.5):
+        cell.box(x, level, z, w + 0.62, 0.26, d + 0.62, "Mullion", far=False)
+    # Parapet.
+    cell.box(x, h + 0.92, z, w + 0.5, 0.84, d + 0.5, "Stone", far=False)
     step = 4.8 + generation.uniform(0.0, 1.3)
     for floor in range(1, int(h / step)):
         y = floor * step - 0.65
@@ -155,15 +316,29 @@ def skyline_tower(cell, x, z, w, h, d, skin, generation):
             for bay in range(5):
                 lateral = (bay - 2) * .174
                 pattern = (floor * 7 + bay * 3 + side + round(x)) % 11
-                tint = "GlassGold" if pattern == 1 else ("GlazedTeal" if pattern < 6 else "GlassFront")
+                if pattern == 1:
+                    tint = "WindowWarm"
+                elif pattern < 4:
+                    tint = "WindowCool"
+                elif pattern < 7:
+                    tint = "GlazedTeal"
+                else:
+                    tint = "GlassFront"
                 cell.box(x + w * lateral, y, z + side * (d / 2 + .022), w * .153, 2.33, .096, tint, far=False)
                 cell.box(x + side * (w / 2 + .022), y, z + d * lateral, .096, 2.33, d * .149, tint, far=False)
-    for side in (-1, 1):
-        for t in (-.443, -.091, .091, .443):
-            cell.box(x + w * t, h * .5, z + side * (d / 2 + .073), .31, h, .15, "Stone", far=False)
-        cell.box(x, 3.38, z + side * (d / 2 + .28), w * .74, .27, 1.12, "Mullion", far=False)
-        for t in (-.285, -.14, 0.0, .14, .285):
-            cell.box(x + w * t, 1.59, z + side * (d / 2 + .23), w * .117, 2.82, .11, "GlassFront", far=False)
+        # Balcony every fourth floor with a slim guard rail.
+        if floor % 4 == 2:
+            for side in (-1, 1):
+                cell.box(x, y - 0.55, z + side * (d / 2 + 0.52), w * 0.66, 0.16, 1.05, "Stone", far=False)
+                cell.box(x, y + 0.32, z + side * (d / 2 + 1.02), w * 0.66, 0.78, 0.07, "Mullion", far=False)
+    # Rooftop plant, antenna and an occasional stepped crown for a varied skyline.
+    if generation.random() < 0.78:
+        cell.box(x - w * 0.16, h + 2.35, z + d * 0.12, w * 0.38, 2.0, d * 0.32, "ConcreteWarm")
+        cell.box(x + w * 0.2, h + 1.7, z - d * 0.18, 1.25, 1.3, 1.25, "MetalDark")
+        cell.box(x - w * 0.3, h + 3.6, z - d * 0.24, 0.14, 5.0, 0.14, "MetalDark")
+        cell.box(x - w * 0.3, h + 6.1, z - d * 0.24, 0.9, 0.16, 0.16, "StopLamp")
+    if generation.random() < 0.4:
+        cell.box(x, h + 3.1, z, w * 0.62, 4.0, d * 0.62, skin)
 
 
 def downtown(cell, rng):
@@ -181,6 +356,8 @@ def downtown(cell, rng):
             skyline_tower(cell, x, z, w, height, d, skin, rng)
     for x in (104, 150):
         for z in (35, 67, 99, 164, 196, 229):
+            if hub and x == 150 and 146 <= z <= 200:
+                continue
             cell.trees.append((x, 0.04, z, rng.uniform(0.8, 1.3)))
     if hub:
         cell.lamps.append((148.1, 0.051, 153, -math.pi * 0.25))
@@ -199,13 +376,45 @@ def downtown(cell, rng):
             for side in (-1, 1):
                 cell.box(x + side * .69, .302, z, .14, .36, .38, "Mullion", far=False)
 
-        cell.box(171, 0.22, 167, 12, 0.42, 11, "Stone", solid=True, map_footprint=True)
-        cell.box(171, 0.45, 167, 9.8, 0.14, 8.8, "Water")
-        cell.box(171, 1.13, 167, 1.8, 2.25, 1.8, "Stone", solid=True, climb=True)
+        # Tiered fountain with a copper beacon at the centre.
+        cell.box(171, 0.16, 167, 13.0, 0.32, 12.0, "Stone", solid=True, map_footprint=True)
+        cell.box(171, 0.38, 167, 11.6, 0.18, 10.6, "Stone", solid=True)
+        cell.box(171, 0.42, 167, 10.0, 0.08, 9.0, "Water")
+        for index in range(10):
+            angle = index * math.tau / 10.0
+            cell.box(171 + 5.25 * math.cos(angle), 0.62, 167 + 4.75 * math.sin(angle),
+                     1.15, 0.52, 1.15, "Stone", far=False, solid=True)
+        cell.box(171, 1.00, 167, 2.10, 1.40, 2.10, "Stone", solid=True, climb=True)
+        cell.box(171, 1.74, 167, 1.55, 0.12, 1.55, "WaterEdge", far=False)
+        cell.box(171, 2.45, 167, 0.70, 1.40, 0.70, "Titanium", solid=True)
+        cell.box(171, 3.24, 167, 1.05, 0.18, 1.05, "Copper", far=False)
+        cell.box(171, 3.44, 167, 0.40, 0.34, 0.40, "Optics", far=False)
+        for dx, dz in ((-3.4, 0.0), (3.4, 0.0), (0.0, -3.4), (0.0, 3.4)):
+            cell.box(171 + dx, 1.08, 167 + dz, 0.10, 1.25, 0.10, "WaterEdge", far=False)
+            cell.box(171 + dx, 1.60, 167 + dz, 0.42, 0.10, 0.42, "WaterEdge", far=False)
+        # Seats face the water from all four sides.
+        bench(cell, 158.6, 167, "z", -1)
+        bench(cell, 183.4, 167, "z", 1)
+        bench(cell, 171, 157.8, "x", -1)
+        bench(cell, 171, 176.2, "x", 1)
+        # Market edge, cafe terrace and banner poles.
+        market_stall(cell, 159.6, 184.0, "AwningCoral")
+        market_stall(cell, 182.4, 184.0, "AwningTeal")
+        for x, z in ((157.6, 177.4), (184.4, 177.4), (171.0, 182.2)):
+            cafe_table(cell, x, z)
+        for x, z, flip in ((149.4, 159.0, 1), (149.4, 175.0, 1),
+                           (192.6, 159.0, -1), (192.6, 175.0, -1)):
+            banner_pole(cell, x, z, flip)
+        cell.lamps.append((192.6, 0.051, 167, math.pi / 2))
+        cell.lamps.append((156.0, 0.18, 167, -math.pi / 2))
         for x, z in ((155, 151), (187, 151), (155, 191), (187, 191)):
             cell.box(x, 0.25, z, 6.4, 0.47, 6.4, "Stone", solid=True)
             cell.box(x, 0.51, z, 5.4, 0.12, 5.4, "Grass")
             cell.trees.append((x, 0.56, z, 1.2))
+        for x, z in ((162, 151), (180, 151), (162, 190), (180, 190)):
+            cell.trees.append((x, 0.04, z, 1.05))
+        for x, z in ((163.0, 153.2), (179.0, 153.2), (163.0, 175.0), (179.0, 175.0)):
+            cell.lamps.append((x, 0.051, z, math.pi / 2))
         cell.box(171, 0.031, 149, 24, 0.035, 0.18, "Paint", far=False)
 
 
@@ -356,6 +565,7 @@ def build_cell(x, z):
     floor_plan(cell)
     roads(cell)
     {"city": downtown, "park": park, "airbase": airbase, "docks": docks}[cell.zone](cell, rng)
+    furnish(cell, rng)
     if (x, z) in NAV_ROWS:
         colony(cell)
     return cell
@@ -410,6 +620,77 @@ class Geometry:
             faces.append((i, i + count, following + count, following))
         self.add(corners, faces, mat)
 
+    def branch(self, p0, p1, r0, r1, sides, mat):
+        x0, y0, z0 = p0
+        x1, y1, z1 = p1
+        dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+        length = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if length < 1e-4:
+            return
+        ux, uy, uz = dx / length, dy / length, dz / length
+        rx, ry, rz = (1.0, 0.0, 0.0) if abs(uy) > 0.9 else (0.0, 1.0, 0.0)
+        # bx = u x ref
+        bx, by, bz = uy * rz - uz * ry, uz * rx - ux * rz, ux * ry - uy * rx
+        bl = math.sqrt(bx * bx + by * by + bz * bz) or 1.0
+        bx, by, bz = bx / bl, by / bl, bz / bl
+        nx, ny, nz = by * uz - bz * uy, bz * ux - bx * uz, bx * uy - by * ux
+        verts = []
+        for c, rad in (((x0, y0, z0), r0), ((x1, y1, z1), r1)):
+            for i in range(sides):
+                a = math.tau * i / sides
+                ca, sa = math.cos(a) * rad, math.sin(a) * rad
+                verts.append((c[0] + bx * ca + nx * sa, c[1] + by * ca + ny * sa, c[2] + bz * ca + nz * sa))
+        faces = [tuple(range(sides)), tuple(reversed(range(sides, 2 * sides)))]
+        for i in range(sides):
+            j = (i + 1) % sides
+            faces.append((i, i + sides, j + sides, j))
+        self.add(verts, faces, mat)
+
+    def puff(self, cx, cy, cz, rx, ry, rz, mat, seed=0.0):
+        # Geodesic icosahedron (12 verts, 20 crisp faceted triangles) with organic jitter.
+        phi = (1.0 + math.sqrt(5.0)) * 0.5
+        raw = [
+            (-1, phi, 0), (1, phi, 0), (-1, -phi, 0), (1, -phi, 0),
+            (0, -1, phi), (0, 1, phi), (0, -1, -phi), (0, 1, -phi),
+            (phi, 0, -1), (phi, 0, 1), (-phi, 0, -1), (-phi, 0, 1),
+        ]
+        norm = math.sqrt(1.0 + phi * phi)
+        verts = []
+        for idx, (vx, vy, vz) in enumerate(raw):
+            n = 1.0 + 0.11 * math.sin(seed * 3.7 + idx * 1.9)
+            verts.append((cx + (vx / norm) * rx * n, cy + (vy / norm) * ry * n, cz + (vz / norm) * rz * n))
+        faces = [
+            (0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
+            (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+            (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
+            (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1),
+        ]
+        self.add(verts, faces, mat)
+
+    def leaf_tier(self, cx, cy, cz, rx, ry, rz, sides, mat, seed=0.0):
+        # Layered broadleaf crown with scalloped drooping leaf points along the bottom edge.
+        verts = [(cx, cy + ry, cz)]
+        for ring_y, scale_r, droop in ((0.42, 0.72, 0.0), (-0.18, 1.0, 0.14), (-0.62, 0.74, 0.0)):
+            for k in range(sides):
+                a = math.tau * k / sides + seed
+                scallop = 1.0 + (0.14 if k % 2 == 0 else -0.06)
+                y_off = ring_y * ry - (droop * ry if k % 2 == 0 else 0.0)
+                verts.append((cx + rx * scale_r * scallop * math.cos(a),
+                              cy + y_off,
+                              cz + rz * scale_r * scallop * math.sin(a)))
+        verts.append((cx, cy - ry * 0.72, cz))
+        bot_idx = len(verts) - 1
+        faces = []
+        for k in range(sides):
+            nxt = (k + 1) % sides
+            faces.append((0, 1 + nxt, 1 + k))
+            for band in range(2):
+                r0 = 1 + band * sides
+                r1 = r0 + sides
+                faces.append((r0 + k, r0 + nxt, r1 + nxt, r1 + k))
+            faces.append((bot_idx, 1 + 2 * sides + k, 1 + 2 * sides + nxt))
+        self.add(verts, faces, mat)
+
     def make_mesh(self, name):
         if not self.faces:
             return
@@ -452,32 +733,71 @@ def render_sector(cell, proxy):
 
 def render_props():
     clear_blender()
-    tree = Geometry()
-    tree.conical(0, 0, 0, .33, 4.85, .13, 9, "Wood")
-    for cx, cy, cz, sx, sy, sz, shade in (
-        (0, 4.55, 0, 1.82, 1.72, 1.57, "Leaf"),
-        (-1.15, 4.02, .45, 1.37, 1.23, 1.37, "Leaf"),
-        (1.27, 4.28, -.4, 1.38, 1.32, 1.22, "Leaf"),
-        (.23, 5.32, .28, 1.5, 1.33, 1.39, "LeafLight"),
-        (-.46, 5.55, -.32, 1.27, 1.33, 1.15, "Leaf"),
+    # Variant 1: Urban Broadleaf (root buttresses, curved trunk, forked boughs, tiered scalloped leaf crowns).
+    broad = Geometry()
+    for a_idx in range(4):
+        ang = a_idx * math.tau / 4.0 + 0.3
+        broad.branch((math.cos(ang) * 0.40, 0.02, math.sin(ang) * 0.40), (0.0, 0.55, 0.0), 0.14, 0.18, 6, "TreeBark")
+    broad.branch((0.0, 0.0, 0.0), (0.08, 1.65, -0.04), 0.28, 0.20, 9, "TreeBark")
+    broad.branch((0.08, 1.65, -0.04), (-0.04, 3.25, 0.06), 0.20, 0.13, 8, "TreeBark")
+    for bx, by, bz, r0, r1 in (
+        (-0.95, 3.75, 0.42, 0.12, 0.05),
+        (1.05, 3.85, -0.32, 0.12, 0.05),
+        (0.18, 4.15, 0.92, 0.10, 0.04),
+        (-0.22, 4.45, -0.78, 0.10, 0.04),
     ):
-        corners = []
-        sides = 9
-        for band, height in enumerate((-.88, -.58, .10, .67, .96)):
-            radius = math.sqrt(1.0 - height * height)
-            for k in range(sides):
-                angle = math.tau * k / sides + band * .17
-                uneven = 1.0 + .13 * math.sin(7 * angle + cy * 3)
-                corners.append((cx + sx * radius * uneven * math.cos(angle), cy + sy * height,
-                                cz + sz * radius * uneven * math.sin(angle)))
-        faces = [tuple(range(sides)), tuple(reversed(range(4 * sides, 5 * sides)))]
-        for band in range(4):
-            for k in range(sides):
-                a = band * sides + k
-                b = band * sides + (k + 1) % sides
-                faces.extend(((a, a + sides, b), (b, a + sides, b + sides)))
-        tree.add(corners, faces, shade)
-    tree.make_mesh("Tree")
+        broad.branch((0.02, 2.75, 0.02), (bx, by, bz), r0, r1, 7, "TreeBark")
+    broad.leaf_tier(-0.98, 3.85, 0.45, 1.48, 0.85, 1.42, 10, "FoliageDeep", 0.2)
+    broad.leaf_tier(1.08, 3.95, -0.35, 1.46, 0.85, 1.38, 10, "FoliageDeep", 1.1)
+    broad.leaf_tier(0.22, 4.30, 0.92, 1.35, 0.82, 1.35, 10, "FoliageMid", 2.0)
+    broad.leaf_tier(-0.20, 4.55, -0.72, 1.32, 0.82, 1.28, 10, "FoliageMid", 2.8)
+    broad.leaf_tier(0.0, 5.25, 0.05, 1.55, 0.95, 1.52, 10, "FoliageLight", 0.6)
+    broad.make_mesh("TreeBroad")
+
+    # Variant 2: Full Park Shade Oak (wide split trunk, forked boughs, faceted geodesic canopy puffs).
+    oak = Geometry()
+    for a_idx in range(4):
+        ang = a_idx * math.tau / 4.0 + 0.7
+        oak.branch((math.cos(ang) * 0.46, 0.02, math.sin(ang) * 0.46), (0.0, 0.62, 0.0), 0.16, 0.22, 6, "TreeBark")
+    oak.branch((0.0, 0.0, 0.0), (0.0, 1.95, 0.0), 0.32, 0.24, 9, "TreeBark")
+    oak.branch((0.0, 1.90, 0.0), (-0.75, 3.35, 0.35), 0.18, 0.09, 7, "TreeBark")
+    oak.branch((0.0, 1.90, 0.0), (0.80, 3.45, -0.25), 0.18, 0.09, 7, "TreeBark")
+    oak.branch((0.0, 2.05, 0.0), (0.10, 3.70, 0.78), 0.15, 0.08, 7, "TreeBark")
+    oak.branch((-0.75, 3.35, 0.35), (-1.55, 4.10, 0.65), 0.09, 0.04, 6, "TreeBark")
+    oak.branch((0.80, 3.45, -0.25), (1.60, 4.15, -0.55), 0.09, 0.04, 6, "TreeBark")
+    oak.branch((0.10, 3.70, 0.78), (0.15, 4.85, 0.15), 0.09, 0.04, 6, "TreeBark")
+    for px, py, pz, rx, ry, rz, shade, sd in (
+        (-1.55, 4.10, 0.68, 1.15, 0.92, 1.10, "FoliageDeep", 1.1),
+        (1.62, 4.18, -0.52, 1.18, 0.94, 1.12, "FoliageDeep", 2.3),
+        (-0.35, 3.85, -1.15, 1.12, 0.88, 1.08, "FoliageDeep", 3.4),
+        (0.25, 3.92, 1.25, 1.15, 0.90, 1.10, "FoliageDeep", 4.1),
+        (-0.85, 4.85, 0.15, 1.25, 1.05, 1.20, "FoliageMid", 0.5),
+        (0.85, 4.92, 0.10, 1.22, 1.02, 1.18, "FoliageMid", 1.8),
+        (0.05, 4.65, -0.78, 1.12, 0.96, 1.08, "FoliageMid", 2.9),
+        (0.10, 4.72, 0.85, 1.10, 0.95, 1.10, "FoliageMid", 3.7),
+        (0.05, 5.65, 0.05, 1.28, 1.08, 1.24, "FoliageLight", 0.9),
+        (-0.68, 5.42, -0.22, 0.95, 0.86, 0.95, "FoliageLight", 4.5),
+        (0.72, 5.48, 0.24, 0.95, 0.86, 0.95, "FoliageLight", 5.2),
+    ):
+        oak.puff(px, py, pz, rx, ry, rz, shade, sd)
+    oak.make_mesh("TreeOak")
+
+    # Variant 3: Tall Boulevard Tree (slender branching trunk, airy multi-level sprays).
+    tall = Geometry()
+    tall.branch((0.0, 0.0, 0.0), (0.06, 2.20, 0.02), 0.24, 0.15, 8, "TreeBark")
+    tall.branch((0.06, 2.20, 0.02), (-0.05, 4.45, -0.04), 0.15, 0.09, 7, "TreeBark")
+    tall.branch((-0.05, 4.45, -0.04), (0.04, 5.95, 0.02), 0.09, 0.04, 6, "TreeBark")
+    for p0, p1, shade, sd in (
+        ((0.04, 2.55, 0.01), (-0.98, 3.65, 0.45), "FoliageDeep", 0.4),
+        ((0.03, 2.95, 0.01), (1.02, 4.05, -0.35), "FoliageDeep", 1.7),
+        ((-0.02, 3.85, -0.02), (-0.88, 4.95, -0.62), "FoliageMid", 2.6),
+        ((-0.03, 4.15, -0.03), (0.85, 5.15, 0.65), "FoliageMid", 3.2),
+        ((0.00, 4.95, 0.00), (-0.52, 5.85, 0.42), "FoliageLight", 4.0),
+        ((0.04, 5.65, 0.02), (0.08, 6.45, -0.05), "FoliageLight", 5.1),
+    ):
+        tall.branch(p0, p1, 0.08, 0.035, 6, "TreeBark")
+        tall.leaf_tier(p1[0], p1[1] + 0.18, p1[2], 1.12, 0.58, 1.08, 9, shade, sd)
+    tall.make_mesh("TreeTall")
     write_glb("park_tree")
 
     clear_blender()

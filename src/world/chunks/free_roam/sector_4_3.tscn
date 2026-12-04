@@ -1,4 +1,4 @@
-[gd_scene load_steps=73 format=3]
+[gd_scene load_steps=77 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/world/sector_4_3.glb" id="1"]
 [ext_resource type="Script" path="res://src/world/open_world/world_chunk.gd" id="2"]
@@ -212,6 +212,18 @@ size = Vector3(1.22000, 17.00000, 1.74000)
 
 [sub_resource type="BoxShape3D" id="C64"]
 size = Vector3(1.22000, 17.00000, 1.74000)
+
+[sub_resource type="BoxShape3D" id="C65"]
+size = Vector3(1.50000, 0.32000, 1.15000)
+
+[sub_resource type="BoxShape3D" id="C66"]
+size = Vector3(1.50000, 0.32000, 1.15000)
+
+[sub_resource type="BoxShape3D" id="C67"]
+size = Vector3(1.50000, 0.32000, 1.15000)
+
+[sub_resource type="BoxShape3D" id="C68"]
+size = Vector3(1.50000, 0.32000, 1.15000)
 
 [node name="sector_4_3" type="Node3D"]
 script = ExtResource("2")
@@ -757,3 +769,35 @@ collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C64"]
 shape = SubResource("C64")
+
+[node name="C65" type="StaticBody3D" parent="Collision"]
+position = Vector3(60.00000, 0.16000, 112.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C65"]
+shape = SubResource("C65")
+
+[node name="C66" type="StaticBody3D" parent="Collision"]
+position = Vector3(150.00000, 0.16000, 66.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C66"]
+shape = SubResource("C66")
+
+[node name="C67" type="StaticBody3D" parent="Collision"]
+position = Vector3(100.00000, 0.16000, 204.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C67"]
+shape = SubResource("C67")
+
+[node name="C68" type="StaticBody3D" parent="Collision"]
+position = Vector3(200.00000, 0.16000, 150.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C68"]
+shape = SubResource("C68")

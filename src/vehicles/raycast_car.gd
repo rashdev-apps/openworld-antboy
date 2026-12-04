@@ -23,20 +23,20 @@ func _ready() -> void:
 
 
 func _steering_angle(index: int, speed: float) -> float:
-	var factor: float = 1.0 - smoothstep(4.0, 22.0, absf(speed)) * 0.74
-	return -_steer * 0.58 * factor if index < 2 else 0.0
+	var factor: float = 1.0 - smoothstep(6.0, 28.0, absf(speed)) * 0.48
+	return -_steer * 0.62 * factor if index < 2 else 0.0
 
 
 func _wheel_drive(index: int) -> float:
-	if _brake_level > 0.0:
+	if _brake_level > 0.0 and not (command.brake and absf(_steer) > 0.25):
 		return 0.0
-	var drive: float = maxf(-0.57, command.throttle) if linear_velocity.dot(heading()) > -7.0 or command.throttle >= 0.0 else 0.0
-	return drive * (1.26 if command.boost and drive > 0.0 else 1.0) * (1.55 if index >= 2 else 0.45)
+	var drive: float = maxf(-0.65, command.throttle) if linear_velocity.dot(heading()) > -7.5 or command.throttle >= 0.0 else 0.0
+	return drive * (1.32 if command.boost and drive > 0.0 else 1.0) * (1.55 if index >= 2 else 0.45)
 
 
 func _grip_factor(index: int) -> float:
 	if index >= 2 and has_controls() and command.brake and absf(_steer) > 0.22:
-		return tire_grip * 0.67
+		return tire_grip * 0.52
 	return tire_grip
 
 
@@ -77,7 +77,8 @@ func _tick_systems(delta: float) -> void:
 		if door != null and door.visible:
 			var opening: float = access_pose if (index == 0) == left_access else 0.0
 			door.rotation.y = opening * (-0.86 if index == 0 else 0.86)
-	_brakes.light_energy = 0.82 if has_controls() and _brake_level > 0.0 else 0.0
+	var reverse_lights: bool = command.throttle < -0.1 and forward_speed < 0.8
+	_brakes.light_energy = 1.05 if has_controls() and (_brake_level > 0.0 or reverse_lights) else 0.0
 
 
 func damage_assembly(world_hit: Vector3, amount: float) -> void:

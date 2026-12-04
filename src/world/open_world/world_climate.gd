@@ -22,8 +22,8 @@ var _visual_update: float = 0.0
 var _sky_refresh: float = 0.0
 var _underground: bool = false
 var _weather_time: float = 118.0
-var _fog: float = 0.0028
-var _clouds: float = 0.12
+var _fog: float = 0.0018
+var _clouds: float = 0.24
 var _environment: Environment
 var _sky_material: ShaderMaterial
 var _lamp_nodes: Array[OmniLight3D] = []
@@ -90,37 +90,41 @@ func _update_light(delta: float) -> void:
 	var dusk: float = (1.0 - smoothstep(0.04, 0.38, absf(sun_direction.y))) * 0.86
 	var wanted_night: bool = sun_direction.y < -0.075
 	var weight: float = 1.0 - exp(-delta * 1.8)
+	var sun_gain: float = 1.65
 	if wanted_night != night:
 		night = wanted_night
 		night_changed.emit(night)
 		_quality(GameManager.quality)
 	_sun.basis = Basis.looking_at(-sun_direction, Vector3.UP)
 	_moon.basis = Basis.looking_at(sun_direction, Vector3.UP)
-	_sun.light_energy = maxf(0.0, smoothstep(-0.065, 0.58, sun_direction.y) * 1.03)
-	_sun.light_color = Color(1.0, 0.86, 0.69).lerp(Color(1.0, 0.58, 0.38), dusk)
-	_moon.light_energy = 0.25 * (1.0 - is_day)
-	var ambient: Color = Color(0.42, 0.53, 0.69).lerp(Color(0.79, 0.87, 0.96), is_day)
-	var ambient_energy: float = lerpf(0.58, 0.67, is_day)
+	_sun.light_energy = maxf(0.0, smoothstep(-0.065, 0.58, sun_direction.y) * sun_gain)
+	_sun.light_color = Color(1.0, 0.93, 0.82).lerp(Color(1.0, 0.62, 0.40), dusk)
+	_moon.light_energy = 0.68 * (1.0 - is_day)
+	var ambient: Color = Color(0.46, 0.56, 0.76).lerp(Color(0.76, 0.84, 0.96), is_day)
+	var ambient_energy: float = lerpf(0.85, 1.05, is_day)
+	var sky_contribution: float = lerpf(0.20, 0.45, is_day)
 	if _underground:
-		ambient = Color(0.56, 0.49, 0.42)
-		ambient_energy = 0.58
+		ambient = Color(0.68, 0.58, 0.48)
+		ambient_energy = 0.92
+		sky_contribution = 0.10
 	_environment.ambient_light_color = _environment.ambient_light_color.lerp(ambient, weight)
 	_environment.ambient_light_energy = lerpf(_environment.ambient_light_energy, ambient_energy, weight)
-	var target_fog: float = 0.0028
-	var target_clouds: float = 0.14
+	_environment.ambient_light_sky_contribution = lerpf(_environment.ambient_light_sky_contribution, sky_contribution, weight)
+	var target_fog: float = 0.0016
+	var target_clouds: float = 0.28
 	match weather:
 		Weather.FOG:
-			target_fog = 0.013
-			target_clouds = 0.48
+			target_fog = 0.010
+			target_clouds = 0.60
 		Weather.RAIN:
-			target_fog = 0.007
-			target_clouds = 0.87
+			target_fog = 0.0055
+			target_clouds = 0.92
 	if _underground:
-		target_fog = 0.003
+		target_fog = 0.002
 	_fog = lerpf(_fog, target_fog, weight)
 	_clouds = lerpf(_clouds, target_clouds, weight)
 	_environment.fog_density = _fog
-	_environment.fog_light_color = Color(0.19, 0.25, 0.36).lerp(Color(0.68, 0.74, 0.77), is_day)
+	_environment.fog_light_color = Color(0.13, 0.19, 0.28).lerp(Color(0.52, 0.60, 0.68), is_day)
 	_rain.emitting = weather == Weather.RAIN and not _underground
 	_sky_refresh -= delta
 	if _sky_refresh <= 0.0:

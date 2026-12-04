@@ -41,14 +41,14 @@ display_name = "Scout Coupe"
 access_distance = 4.4
 chase_distance = 6.8
 travel = 0.55
-wheel_radius = 0.410
-spring_rate = 23000.0
-spring_damping = 3450.0
+wheel_radius = 0.360
+spring_rate = 24000.0
+spring_damping = 3600.0
 support_mask = 1
-anti_roll_rate = 3700.0
-tire_grip = 1.11
-motor_force = 11200.0
-top_speed = 23.0
+anti_roll_rate = 4800.0
+tire_grip = 1.38
+motor_force = 12800.0
+top_speed = 26.0
 
 [node name="Visual" parent="." instance=ExtResource("2")]
 position = Vector3(0, -0.58, 0)
@@ -100,16 +100,16 @@ position = Vector3(0.64, 0.41, -2.3)
 [node name="Suspension" type="Node3D" parent="."]
 
 [node name="FrontLeft" type="Marker3D" parent="Suspension"]
-position = Vector3(-0.916, 0.22, -1.388)
+position = Vector3(-0.916, 0.26, -1.388)
 
 [node name="FrontRight" type="Marker3D" parent="Suspension"]
-position = Vector3(0.916, 0.22, -1.388)
+position = Vector3(0.916, 0.26, -1.388)
 
 [node name="RearLeft" type="Marker3D" parent="Suspension"]
-position = Vector3(-0.916, 0.22, 1.42)
+position = Vector3(-0.916, 0.26, 1.42)
 
 [node name="RearRight" type="Marker3D" parent="Suspension"]
-position = Vector3(0.916, 0.22, 1.42)
+position = Vector3(0.916, 0.26, 1.42)
 
 [node name="HitReceiver" type="Node3D" parent="."]
 script = ExtResource("3")

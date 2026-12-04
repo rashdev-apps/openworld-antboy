@@ -9,25 +9,32 @@ const LAMP: PackedScene = preload("res://assets/models/world/streetlamp.glb")
 @export var grass_layout: PackedVector4Array = PackedVector4Array()
 @export var lamp_layout: PackedVector4Array = PackedVector4Array()
 
+const TREE_VARIANTS: PackedStringArray = ["TreeBroad", "TreeOak", "TreeTall"]
+
 static var _meshes: Dictionary[String, Mesh] = {}
+static var _trunk_shapes: Dictionary[int, CylinderShape3D] = {}
+static var _lamp_shape: CylinderShape3D
 var _lenses: MultiMeshInstance3D
 var _day_lens: StandardMaterial3D
 
 
 static func release_shared_meshes() -> void:
 	_meshes.clear()
+	_trunk_shapes.clear()
+	_lamp_shape = null
 
 
 func _ready() -> void:
-	_batch("Trees", _mesh_resource(TREE, "Tree"), tree_layout, true, 190.0)
-	_batch("Grass", _mesh_resource(GRASS, "Grass"), grass_layout, true, 62.0)
-	_batch("LampPoles", _mesh_resource(LAMP, "LampPole"), lamp_layout, false, 215.0)
-	_lenses = _batch("LampLenses", _mesh_resource(LAMP, "LampLens"), lamp_layout, false, 215.0)
+	_batch_trees()
+	_batch("Grass", _mesh_resource(GRASS, "Grass"), grass_layout, true, 62.0, false)
+	_batch("LampPoles", _mesh_resource(LAMP, "LampPole"), lamp_layout, false, 215.0, false)
+	_lenses = _batch("LampLenses", _mesh_resource(LAMP, "LampLens"), lamp_layout, false, 215.0, false)
 	if _lenses != null:
 		_day_lens = StandardMaterial3D.new()
 		_day_lens.albedo_color = Color(0.73, 0.62, 0.46)
 		_day_lens.roughness = 0.65
 		set_night(false)
+	_build_prop_collision()
 
 
 func set_night(active: bool) -> void:
@@ -58,8 +65,62 @@ static func _mesh_resource(scene: PackedScene, target: String) -> Mesh:
 	return mesh
 
 
+func _batch_trees() -> void:
+	if tree_layout.is_empty():
+		return
+	var buckets: Array[PackedVector4Array] = [PackedVector4Array(), PackedVector4Array(), PackedVector4Array()]
+	for item: Vector4 in tree_layout:
+		var slot: int = absi(roundi(item.x * 7.0 + item.z * 13.0)) % TREE_VARIANTS.size()
+		buckets[slot].append(item)
+	for index: int in TREE_VARIANTS.size():
+		var variant: String = TREE_VARIANTS[index]
+		var mesh: Mesh = _mesh_resource(TREE, variant)
+		if mesh == null:
+			mesh = _mesh_resource(TREE, "Tree")
+		_batch(variant + "s", mesh, buckets[index], true, 195.0, true)
+
+
+func _build_prop_collision() -> void:
+	if not tree_layout.is_empty():
+		var trunks: StaticBody3D = StaticBody3D.new()
+		trunks.name = "TreeTrunks"
+		trunks.collision_layer = 1
+		trunks.collision_mask = 0
+		trunks.add_to_group(&"climb_surface")
+		for item: Vector4 in tree_layout:
+			var bucket: int = clampi(roundi(item.w * 10.0), 5, 20)
+			if not _trunk_shapes.has(bucket):
+				var shape: CylinderShape3D = CylinderShape3D.new()
+				var factor: float = float(bucket) * 0.1
+				shape.radius = 0.28 * factor
+				shape.height = 3.8 * factor
+				_trunk_shapes[bucket] = shape
+			var cylinder: CylinderShape3D = _trunk_shapes[bucket]
+			var collider: CollisionShape3D = CollisionShape3D.new()
+			collider.shape = cylinder
+			collider.position = Vector3(item.x, item.y + cylinder.height * 0.5, item.z)
+			trunks.add_child(collider)
+		add_child(trunks)
+	if not lamp_layout.is_empty():
+		if _lamp_shape == null:
+			_lamp_shape = CylinderShape3D.new()
+			_lamp_shape.radius = 0.16
+			_lamp_shape.height = 5.5
+		var poles: StaticBody3D = StaticBody3D.new()
+		poles.name = "LampPoles"
+		poles.collision_layer = 1
+		poles.collision_mask = 0
+		for item: Vector4 in lamp_layout:
+			var collider: CollisionShape3D = CollisionShape3D.new()
+			collider.shape = _lamp_shape
+			collider.position = Vector3(item.x, item.y + _lamp_shape.height * 0.5, item.z)
+			poles.add_child(collider)
+		add_child(poles)
+
+
 func _batch(
-	tag: String, asset: Mesh, entries: PackedVector4Array, vegetation: bool, max_distance: float
+	tag: String, asset: Mesh, entries: PackedVector4Array, vegetation: bool,
+	max_distance: float, cast_shadows: bool
 ) -> MultiMeshInstance3D:
 	if asset == null or entries.is_empty():
 		return null
@@ -79,6 +140,9 @@ func _batch(
 	batch.multimesh = instances
 	batch.visibility_range_end = max_distance
 	batch.visibility_range_end_margin = 13.0
-	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	batch.cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
 	add_child(batch)
 	return batch

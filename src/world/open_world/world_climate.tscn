@@ -8,23 +8,36 @@ shader = ExtResource("2")
 
 [sub_resource type="Sky" id="Sky"]
 process_mode = 2
-radiance_size = 1
+radiance_size = 2
 sky_material = SubResource("SkyMaterial")
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 2
-ambient_light_color = Color(0.79, 0.87, 0.96, 1)
-ambient_light_energy = 0.9
-ambient_light_sky_contribution = 0.0
-reflected_light_source = 1
-tonemap_mode = 3
+ambient_light_color = Color(0.76, 0.84, 0.96, 1)
+ambient_light_energy = 1.05
+ambient_light_sky_contribution = 0.45
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 1.18
+glow_enabled = true
+glow_levels/3 = 1.0
+glow_levels/4 = 1.0
+glow_intensity = 0.3
+glow_strength = 0.9
+glow_bloom = 0.02
+glow_blend_mode = 1
+glow_hdr_threshold = 1.1
+adjustment_enabled = true
+adjustment_brightness = 1.05
+adjustment_contrast = 1.02
+adjustment_saturation = 1.05
 fog_enabled = true
-fog_light_color = Color(0.68, 0.74, 0.77, 1)
-fog_light_energy = 0.66
-fog_density = 0.0028
-fog_aerial_perspective = 0.42
+fog_light_color = Color(0.52, 0.6, 0.68, 1)
+fog_light_energy = 0.45
+fog_density = 0.0016
+fog_aerial_perspective = 0.35
 
 [sub_resource type="ParticleProcessMaterial" id="RainMotion"]
 emission_shape = 3
@@ -56,8 +69,13 @@ environment = SubResource("Environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 shadow_enabled = true
+shadow_blur = 1.8
+shadow_bias = 0.03
+shadow_normal_bias = 0.75
+light_angular_distance = 0.45
 directional_shadow_mode = 0
-directional_shadow_max_distance = 98.0
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 115.0
 
 [node name="Moon" type="DirectionalLight3D" parent="."]
 light_color = Color(0.48, 0.62, 0.86, 1)
@@ -76,18 +94,18 @@ cast_shadow = 0
 
 [node name="Lamp1" type="OmniLight3D" parent="NearLamps"]
 visible = false
-light_color = Color(1, 0.76, 0.44, 1)
-light_energy = 2.2
-omni_range = 13.0
+light_color = Color(1, 0.82, 0.56, 1)
+light_energy = 3.2
+omni_range = 24.0
 
 [node name="Lamp2" type="OmniLight3D" parent="NearLamps"]
 visible = false
-light_color = Color(1, 0.76, 0.44, 1)
-light_energy = 2.2
-omni_range = 13.0
+light_color = Color(1, 0.82, 0.56, 1)
+light_energy = 3.2
+omni_range = 24.0
 
 [node name="Lamp3" type="OmniLight3D" parent="NearLamps"]
 visible = false
-light_color = Color(1, 0.76, 0.44, 1)
-light_energy = 2.2
-omni_range = 13.0
+light_color = Color(1, 0.82, 0.56, 1)
+light_energy = 3.2
+omni_range = 24.0

@@ -385,9 +385,7 @@ func _step_over(displacement: Vector3, grounded: bool) -> void:
 	var down: KinematicCollision3D = KinematicCollision3D.new()
 	var advanced: Transform3D = lifted.translated(displacement)
 	if test_move(advanced, -raise, down) and down.get_normal().dot(WORLD_UP) > 0.73:
-		global_position = advanced.origin + down.get_travel()
-		velocity.x = 0.0
-		velocity.z = 0.0
+		global_position.y += raise.y + down.get_travel().y + 0.005
 
 
 func _update_model(delta: float) -> void:

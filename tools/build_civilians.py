@@ -5,18 +5,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from build_models import PALETTE, batch_children, export_model, loft_z, pivot
+from build_models import PALETTE, batch_children, box, export_model, loft_z, pivot
 
 PALETTE.update({
-    "PedestrianSkin": ("9B644B", 0.0, 0.79),
-    "PedestrianHair": ("332A2C", 0.0, 0.89),
-    "TealJacket": ("477F79", 0.0, 0.82),
-    "BrickJacket": ("AA634E", 0.0, 0.86),
-    "PedestrianPants": ("394961", 0.0, 0.87),
+    "PedestrianSkin": ("B57A58", 0.0, 0.79),
+    "PedestrianHair": ("2A2326", 0.0, 0.89),
+    "PedestrianBag": ("6B4A3C", 0.0, 0.80),
+    "TealJacket": ("3C7C74", 0.0, 0.82),
+    "BrickJacket": ("B4674D", 0.0, 0.86),
+    "PedestrianPants": ("33465A", 0.0, 0.87),
 })
 
 
-def build_civilian(jacket):
+def build_civilian(jacket, bag_side=0):
     root = pivot("Civilian", (0, 0, 0))
     loft_z("Jacket", [
         (.87, 0, 0, .149, .107), (1.0, 0, 0, .168, .115),
@@ -32,6 +33,11 @@ def build_civilian(jacket):
     ], "PedestrianSkin", root, sides=12)
     loft_z("Hair", [(1.718, 0, -.015, .093, .078), (1.779, 0, -.012, .083, .077),
                     (1.819, 0, 0, .045, .042)], "PedestrianHair", root, sides=12)
+    if bag_side:
+        x = .19 * bag_side
+        box("Satchel", (x, .015, 1.02), (.12, .22, .28), "PedestrianBag", root, .022)
+        box("SatchelFlap", (x, .015, 1.16), (.125, .23, .06), "PedestrianHair", root, .014)
+        box("SatchelClasp", (x, .132, 1.10), (.035, .03, .035), "Titanium", root, .006)
     for suffix, side in (("L", -1), ("R", 1)):
         arm = pivot(f"Arm_{suffix}", (.179 * side, 0, 1.438), root)
         loft_z("Sleeve", [(-.414, .017 * side, .016, .047, .046),
@@ -54,5 +60,5 @@ def build_civilian(jacket):
 
 
 if __name__ == "__main__":
-    export_model("civilian_teal", lambda: build_civilian("TealJacket"))
-    export_model("civilian_brick", lambda: build_civilian("BrickJacket"))
+    export_model("civilian_teal", lambda: build_civilian("TealJacket", -1))
+    export_model("civilian_brick", lambda: build_civilian("BrickJacket", 1))

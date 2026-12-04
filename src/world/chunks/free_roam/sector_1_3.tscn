@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/models/world/sector_1_3.glb" id="1"]
 [ext_resource type="Script" path="res://src/world/open_world/world_chunk.gd" id="2"]
@@ -52,36 +52,57 @@ size = Vector3(0.61000, 2.47000, 0.61000)
 size = Vector3(0.61000, 2.47000, 0.61000)
 
 [sub_resource type="BoxShape3D" id="C16"]
-size = Vector3(54.95745, 0.42000, 13.97000)
+size = Vector3(1.90000, 0.10000, 0.66000)
 
 [sub_resource type="BoxShape3D" id="C17"]
-size = Vector3(54.95745, 2.70000, 0.53000)
+size = Vector3(1.90000, 0.10000, 0.66000)
 
 [sub_resource type="BoxShape3D" id="C18"]
-size = Vector3(54.95745, 2.70000, 0.53000)
+size = Vector3(1.90000, 0.10000, 0.66000)
 
 [sub_resource type="BoxShape3D" id="C19"]
-size = Vector3(49.02000, 0.47000, 15.00000)
+size = Vector3(2.50000, 0.44000, 2.50000)
 
 [sub_resource type="BoxShape3D" id="C20"]
-size = Vector3(49.02000, 6.64000, 0.75000)
+size = Vector3(2.50000, 0.44000, 2.50000)
 
 [sub_resource type="BoxShape3D" id="C21"]
-size = Vector3(49.02000, 6.64000, 0.75000)
+size = Vector3(2.50000, 0.44000, 2.50000)
 
 [sub_resource type="BoxShape3D" id="C22"]
-size = Vector3(49.02000, 0.72000, 15.68000)
+size = Vector3(2.50000, 0.44000, 2.50000)
 
 [sub_resource type="BoxShape3D" id="C23"]
-size = Vector3(0.37000, 2.56000, 0.37000)
+size = Vector3(54.95745, 0.42000, 13.97000)
 
 [sub_resource type="BoxShape3D" id="C24"]
-size = Vector3(0.37000, 2.56000, 0.37000)
+size = Vector3(54.95745, 2.70000, 0.53000)
 
 [sub_resource type="BoxShape3D" id="C25"]
-size = Vector3(0.37000, 2.56000, 0.37000)
+size = Vector3(54.95745, 2.70000, 0.53000)
 
 [sub_resource type="BoxShape3D" id="C26"]
+size = Vector3(49.02000, 0.47000, 15.00000)
+
+[sub_resource type="BoxShape3D" id="C27"]
+size = Vector3(49.02000, 6.64000, 0.75000)
+
+[sub_resource type="BoxShape3D" id="C28"]
+size = Vector3(49.02000, 6.64000, 0.75000)
+
+[sub_resource type="BoxShape3D" id="C29"]
+size = Vector3(49.02000, 0.72000, 15.68000)
+
+[sub_resource type="BoxShape3D" id="C30"]
+size = Vector3(0.37000, 2.56000, 0.37000)
+
+[sub_resource type="BoxShape3D" id="C31"]
+size = Vector3(0.37000, 2.56000, 0.37000)
+
+[sub_resource type="BoxShape3D" id="C32"]
+size = Vector3(0.37000, 2.56000, 0.37000)
+
+[sub_resource type="BoxShape3D" id="C33"]
 size = Vector3(0.37000, 2.56000, 0.37000)
 
 [node name="sector_1_3" type="Node3D"]
@@ -223,55 +244,55 @@ collision_mask = 0
 shape = SubResource("C15")
 
 [node name="C16" type="StaticBody3D" parent="Collision"]
-position = Vector3(180.00000, -5.21000, 78.00000)
-rotation = Vector3(0.00000, 0.00000, -0.18311)
+position = Vector3(70.00000, 0.46000, 70.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C16"]
 shape = SubResource("C16")
 
 [node name="C17" type="StaticBody3D" parent="Collision"]
-position = Vector3(180.00000, -4.07000, 70.72000)
-rotation = Vector3(0.00000, 0.00000, -0.18311)
+position = Vector3(80.00000, 0.46000, 180.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C17"]
 shape = SubResource("C17")
 
 [node name="C18" type="StaticBody3D" parent="Collision"]
-position = Vector3(180.00000, -4.07000, 85.28000)
-rotation = Vector3(0.00000, 0.00000, -0.18311)
+position = Vector3(190.00000, 0.46000, 190.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C18"]
 shape = SubResource("C18")
 
 [node name="C19" type="StaticBody3D" parent="Collision"]
-position = Vector3(231.50000, -10.24000, 78.00000)
+position = Vector3(110.00000, 0.22000, 44.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C19"]
 shape = SubResource("C19")
 
-[node name="C20" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]
-position = Vector3(231.50000, -6.64000, 70.53000)
+[node name="C20" type="StaticBody3D" parent="Collision"]
+position = Vector3(150.00000, 0.22000, 208.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C20"]
 shape = SubResource("C20")
 
-[node name="C21" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]
-position = Vector3(231.50000, -6.64000, 85.47000)
+[node name="C21" type="StaticBody3D" parent="Collision"]
+position = Vector3(44.00000, 0.22000, 150.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C21"]
 shape = SubResource("C21")
 
-[node name="C22" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]
-position = Vector3(231.50000, -3.37000, 78.00000)
+[node name="C22" type="StaticBody3D" parent="Collision"]
+position = Vector3(208.00000, 0.22000, 110.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
@@ -279,36 +300,92 @@ collision_mask = 0
 shape = SubResource("C22")
 
 [node name="C23" type="StaticBody3D" parent="Collision"]
-position = Vector3(151.20000, 1.28000, 70.88000)
-rotation = Vector3(0.00000, 0.00000, 0.00000)
+position = Vector3(180.00000, -5.21000, 78.00000)
+rotation = Vector3(0.00000, 0.00000, -0.18311)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C23"]
 shape = SubResource("C23")
 
 [node name="C24" type="StaticBody3D" parent="Collision"]
-position = Vector3(151.20000, 1.28000, 85.12000)
-rotation = Vector3(0.00000, 0.00000, 0.00000)
+position = Vector3(180.00000, -4.07000, 70.72000)
+rotation = Vector3(0.00000, 0.00000, -0.18311)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C24"]
 shape = SubResource("C24")
 
 [node name="C25" type="StaticBody3D" parent="Collision"]
-position = Vector3(208.80000, 1.28000, 70.88000)
-rotation = Vector3(0.00000, 0.00000, 0.00000)
+position = Vector3(180.00000, -4.07000, 85.28000)
+rotation = Vector3(0.00000, 0.00000, -0.18311)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C25"]
 shape = SubResource("C25")
 
 [node name="C26" type="StaticBody3D" parent="Collision"]
-position = Vector3(208.80000, 1.28000, 85.12000)
+position = Vector3(231.50000, -10.24000, 78.00000)
 rotation = Vector3(0.00000, 0.00000, 0.00000)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Collision/C26"]
 shape = SubResource("C26")
+
+[node name="C27" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]
+position = Vector3(231.50000, -6.64000, 70.53000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C27"]
+shape = SubResource("C27")
+
+[node name="C28" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]
+position = Vector3(231.50000, -6.64000, 85.47000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C28"]
+shape = SubResource("C28")
+
+[node name="C29" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]
+position = Vector3(231.50000, -3.37000, 78.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C29"]
+shape = SubResource("C29")
+
+[node name="C30" type="StaticBody3D" parent="Collision"]
+position = Vector3(151.20000, 1.28000, 70.88000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C30"]
+shape = SubResource("C30")
+
+[node name="C31" type="StaticBody3D" parent="Collision"]
+position = Vector3(151.20000, 1.28000, 85.12000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C31"]
+shape = SubResource("C31")
+
+[node name="C32" type="StaticBody3D" parent="Collision"]
+position = Vector3(208.80000, 1.28000, 70.88000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C32"]
+shape = SubResource("C32")
+
+[node name="C33" type="StaticBody3D" parent="Collision"]
+position = Vector3(208.80000, 1.28000, 85.12000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Collision/C33"]
+shape = SubResource("C33")
 
 [node name="ColonyLight0" type="OmniLight3D" parent="."]
 position = Vector3(215, -4.6, 78)
