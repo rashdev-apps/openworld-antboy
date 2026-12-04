@@ -13,7 +13,8 @@ Generated during Phase 1 audit. Source of truth: GLB JSON chunks + `src/` scene/
 
 > MCP servers are **not** present in this session: `list_mcp_resources` returned zero servers and
 > `~/.config/opencode/opencode.jsonc` contains no `mcp` block. The pipeline below is functionally
-> equivalent and reproducible; an MCP config is supplied separately for future interactive sessions.
+> equivalent and reproducible. An MCP config can be added later for interactive sessions; this
+> run intentionally used the headless CLIs so it is fully reproducible.
 
 ## Existing 3D assets (27 GLBs)
 
