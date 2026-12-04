@@ -1,0 +1,249 @@
+[gd_scene load_steps=36 format=3]
+
+[sub_resource type="BoxShape3D" id="sector_0_0_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_0_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_0_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_3_0_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_4_0_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_0_1_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_1_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_1_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_3_1_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_4_1_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_0_2_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_2_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_2_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_3_2_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_4_2_0"]
+size = Vector3(223.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_0_3_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_3_0"]
+size = Vector3(153.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_3_1"]
+size = Vector3(49.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_3_2"]
+size = Vector3(54.00000, 0.80000, 71.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_3_3"]
+size = Vector3(54.00000, 0.80000, 171.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_3_0"]
+size = Vector3(53.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_3_1"]
+size = Vector3(147.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_3_2"]
+size = Vector3(56.00000, 0.80000, 71.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_3_3"]
+size = Vector3(56.00000, 0.80000, 171.00000)
+
+[sub_resource type="BoxShape3D" id="sector_3_3_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_4_3_0"]
+size = Vector3(223.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_0_4_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_1_4_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_2_4_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_3_4_0"]
+size = Vector3(256.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="sector_4_4_0"]
+size = Vector3(223.00000, 0.80000, 256.00000)
+
+[sub_resource type="BoxShape3D" id="North"]
+size = Vector3(1282.00000, 25.00000, 1.50000)
+
+[sub_resource type="BoxShape3D" id="South"]
+size = Vector3(1282.00000, 25.00000, 1.50000)
+
+[sub_resource type="BoxShape3D" id="West"]
+size = Vector3(1.50000, 25.00000, 1282.00000)
+
+[sub_resource type="BoxShape3D" id="East"]
+size = Vector3(1.50000, 25.00000, 1282.00000)
+
+[node name="SurfaceFoundation" type="StaticBody3D"]
+collision_mask = 0
+
+[node name="sector_0_0_0" type="CollisionShape3D" parent="."]
+position = Vector3(-384.00000, -0.40000, -384.00000)
+shape = SubResource("sector_0_0_0")
+
+[node name="sector_1_0_0" type="CollisionShape3D" parent="."]
+position = Vector3(-128.00000, -0.40000, -384.00000)
+shape = SubResource("sector_1_0_0")
+
+[node name="sector_2_0_0" type="CollisionShape3D" parent="."]
+position = Vector3(128.00000, -0.40000, -384.00000)
+shape = SubResource("sector_2_0_0")
+
+[node name="sector_3_0_0" type="CollisionShape3D" parent="."]
+position = Vector3(384.00000, -0.40000, -384.00000)
+shape = SubResource("sector_3_0_0")
+
+[node name="sector_4_0_0" type="CollisionShape3D" parent="."]
+position = Vector3(640.00000, -0.40000, -384.00000)
+shape = SubResource("sector_4_0_0")
+
+[node name="sector_0_1_0" type="CollisionShape3D" parent="."]
+position = Vector3(-384.00000, -0.40000, -128.00000)
+shape = SubResource("sector_0_1_0")
+
+[node name="sector_1_1_0" type="CollisionShape3D" parent="."]
+position = Vector3(-128.00000, -0.40000, -128.00000)
+shape = SubResource("sector_1_1_0")
+
+[node name="sector_2_1_0" type="CollisionShape3D" parent="."]
+position = Vector3(128.00000, -0.40000, -128.00000)
+shape = SubResource("sector_2_1_0")
+
+[node name="sector_3_1_0" type="CollisionShape3D" parent="."]
+position = Vector3(384.00000, -0.40000, -128.00000)
+shape = SubResource("sector_3_1_0")
+
+[node name="sector_4_1_0" type="CollisionShape3D" parent="."]
+position = Vector3(640.00000, -0.40000, -128.00000)
+shape = SubResource("sector_4_1_0")
+
+[node name="sector_0_2_0" type="CollisionShape3D" parent="."]
+position = Vector3(-384.00000, -0.40000, 128.00000)
+shape = SubResource("sector_0_2_0")
+
+[node name="sector_1_2_0" type="CollisionShape3D" parent="."]
+position = Vector3(-128.00000, -0.40000, 128.00000)
+shape = SubResource("sector_1_2_0")
+
+[node name="sector_2_2_0" type="CollisionShape3D" parent="."]
+position = Vector3(128.00000, -0.40000, 128.00000)
+shape = SubResource("sector_2_2_0")
+
+[node name="sector_3_2_0" type="CollisionShape3D" parent="."]
+position = Vector3(384.00000, -0.40000, 128.00000)
+shape = SubResource("sector_3_2_0")
+
+[node name="sector_4_2_0" type="CollisionShape3D" parent="."]
+position = Vector3(623.50000, -0.40000, 128.00000)
+shape = SubResource("sector_4_2_0")
+
+[node name="sector_0_3_0" type="CollisionShape3D" parent="."]
+position = Vector3(-384.00000, -0.40000, 384.00000)
+shape = SubResource("sector_0_3_0")
+
+[node name="sector_1_3_0" type="CollisionShape3D" parent="."]
+position = Vector3(-179.50000, -0.40000, 384.00000)
+shape = SubResource("sector_1_3_0")
+
+[node name="sector_1_3_1" type="CollisionShape3D" parent="."]
+position = Vector3(-24.50000, -0.40000, 384.00000)
+shape = SubResource("sector_1_3_1")
+
+[node name="sector_1_3_2" type="CollisionShape3D" parent="."]
+position = Vector3(-76.00000, -0.40000, 291.50000)
+shape = SubResource("sector_1_3_2")
+
+[node name="sector_1_3_3" type="CollisionShape3D" parent="."]
+position = Vector3(-76.00000, -0.40000, 426.50000)
+shape = SubResource("sector_1_3_3")
+
+[node name="sector_2_3_0" type="CollisionShape3D" parent="."]
+position = Vector3(26.50000, -0.40000, 384.00000)
+shape = SubResource("sector_2_3_0")
+
+[node name="sector_2_3_1" type="CollisionShape3D" parent="."]
+position = Vector3(182.50000, -0.40000, 384.00000)
+shape = SubResource("sector_2_3_1")
+
+[node name="sector_2_3_2" type="CollisionShape3D" parent="."]
+position = Vector3(81.00000, -0.40000, 291.50000)
+shape = SubResource("sector_2_3_2")
+
+[node name="sector_2_3_3" type="CollisionShape3D" parent="."]
+position = Vector3(81.00000, -0.40000, 426.50000)
+shape = SubResource("sector_2_3_3")
+
+[node name="sector_3_3_0" type="CollisionShape3D" parent="."]
+position = Vector3(384.00000, -0.40000, 384.00000)
+shape = SubResource("sector_3_3_0")
+
+[node name="sector_4_3_0" type="CollisionShape3D" parent="."]
+position = Vector3(623.50000, -0.40000, 384.00000)
+shape = SubResource("sector_4_3_0")
+
+[node name="sector_0_4_0" type="CollisionShape3D" parent="."]
+position = Vector3(-384.00000, -0.40000, 640.00000)
+shape = SubResource("sector_0_4_0")
+
+[node name="sector_1_4_0" type="CollisionShape3D" parent="."]
+position = Vector3(-128.00000, -0.40000, 640.00000)
+shape = SubResource("sector_1_4_0")
+
+[node name="sector_2_4_0" type="CollisionShape3D" parent="."]
+position = Vector3(128.00000, -0.40000, 640.00000)
+shape = SubResource("sector_2_4_0")
+
+[node name="sector_3_4_0" type="CollisionShape3D" parent="."]
+position = Vector3(384.00000, -0.40000, 640.00000)
+shape = SubResource("sector_3_4_0")
+
+[node name="sector_4_4_0" type="CollisionShape3D" parent="."]
+position = Vector3(623.50000, -0.40000, 640.00000)
+shape = SubResource("sector_4_4_0")
+
+[node name="North" type="CollisionShape3D" parent="."]
+position = Vector3(128.00000, 5.00000, -512.75000)
+shape = SubResource("North")
+
+[node name="South" type="CollisionShape3D" parent="."]
+position = Vector3(128.00000, 5.00000, 768.75000)
+shape = SubResource("South")
+
+[node name="West" type="CollisionShape3D" parent="."]
+position = Vector3(-512.75000, 5.00000, 128.00000)
+shape = SubResource("West")
+
+[node name="East" type="CollisionShape3D" parent="."]
+position = Vector3(768.75000, 5.00000, 128.00000)
+shape = SubResource("East")

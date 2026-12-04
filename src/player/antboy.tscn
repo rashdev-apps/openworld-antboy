@@ -1,0 +1,54 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/player/antboy.gd" id="1"]
+[ext_resource type="Script" path="res://src/player/antboy_camera.gd" id="2"]
+[ext_resource type="Script" path="res://src/player/antboy_pose.gd" id="3"]
+[ext_resource type="Script" path="res://src/player/antboy_powers.gd" id="4"]
+[ext_resource type="PackedScene" path="res://assets/models/antboy.glb" id="5"]
+
+[sub_resource type="CapsuleShape3D" id="BodyCapsule"]
+radius = 0.36
+height = 2.08
+
+[sub_resource type="SphereShape3D" id="BoomProbe"]
+radius = 0.19
+
+[node name="Antboy" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 45
+floor_snap_length = 0.17
+floor_constant_speed = true
+platform_floor_layers = 5
+safe_margin = 0.001
+script = ExtResource("1")
+
+[node name="Capsule" type="CollisionShape3D" parent="."]
+shape = SubResource("BodyCapsule")
+
+[node name="Suit" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Visual" parent="Suit" instance=ExtResource("5")]
+position = Vector3(0, -1.04, 0)
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Yaw" type="Node3D" parent="CameraRig"]
+
+[node name="Pitch" type="Node3D" parent="CameraRig/Yaw"]
+
+[node name="SpringArm" type="SpringArm3D" parent="CameraRig/Yaw/Pitch"]
+collision_mask = 37
+shape = SubResource("BoomProbe")
+spring_length = 4.85
+margin = 0.11
+
+[node name="Camera" type="Camera3D" parent="CameraRig/Yaw/Pitch/SpringArm"]
+current = true
+fov = 71.0
+far = 150.0
+near = 0.045
+
+[node name="Powers" type="Node" parent="."]
+script = ExtResource("4")

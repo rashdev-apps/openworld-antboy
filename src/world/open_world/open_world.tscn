@@ -1,0 +1,55 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/world/open_world/open_world.gd" id="1"]
+[ext_resource type="Resource" path="res://src/world/open_world/world_layout.tres" id="2"]
+[ext_resource type="PackedScene" path="res://src/world/open_world/surface_foundation.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/world/open_world/world_climate.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://src/player/antboy.tscn" id="5"]
+[ext_resource type="Script" path="res://src/world/open_world/world_navigation.gd" id="6"]
+[ext_resource type="PackedScene" path="res://src/ui/antboy_hud.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://src/ui/world_map/world_map_hud.tscn" id="8"]
+
+[ext_resource type="PackedScene" path="res://src/vehicles/civic_motor_pool.tscn" id="9"]
+
+[ext_resource type="Script" path="res://src/world/open_world/plaza_encounter.gd" id="10"]
+[ext_resource type="Script" path="res://src/ui/world_map/world_map_marker.gd" id="11"]
+
+[node name="OpenWorld" type="Node3D"]
+script = ExtResource("1")
+layout = ExtResource("2")
+
+[node name="SurfaceFoundation" parent="." instance=ExtResource("3")]
+
+[node name="Chunks" type="Node3D" parent="."]
+
+[node name="Landmarks" type="Node3D" parent="."]
+
+[node name="Vehicles" parent="." instance=ExtResource("9")]
+
+[node name="Climate" parent="." instance=ExtResource("4")]
+
+[node name="Antboy" parent="." instance=ExtResource("5")]
+position = Vector3(153, 1.45, 161)
+
+[node name="PlazaEncounter" type="Node3D" parent="."]
+script = ExtResource("10")
+
+[node name="LockdownMarker" type="Marker3D" parent="PlazaEncounter"]
+position = Vector3(161.4, 0, 151.3)
+script = ExtResource("11")
+marker_name = "Civic Plaza Lockdown"
+
+[node name="Navigation" type="Node" parent="."]
+script = ExtResource("6")
+
+[node name="GPSBeacon" type="Label3D" parent="."]
+visible = false
+billboard = 1
+pixel_size = 0.032
+font_size = 38
+outline_size = 9
+modulate = Color(0.38, 0.92, 1, 1)
+
+[node name="HUD" parent="." instance=ExtResource("7")]
+
+[node name="WorldMapHUD" parent="." instance=ExtResource("8")]

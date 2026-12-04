@@ -1,0 +1,34 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://src/npcs/civilian.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/civilian_brick.glb" id="2"]
+
+[node name="DowntownCivilians" type="Node3D"]
+
+[node name="WestWalker" parent="." instance=ExtResource("1")]
+position = Vector3(146.1, 0.18, 149)
+route = PackedVector3Array(0, 0, -10, 0, 0, -16, -3, 0, -16, -3, 0, 1, 0, 0, 1)
+pace = 1.56
+
+[node name="NearWalker" parent="." instance=ExtResource("1")]
+position = Vector3(151.2, 0.18, 155.8)
+rotation = Vector3(0, 3.14159, 0)
+model = ExtResource("2")
+route = PackedVector3Array(10, 0, 0, 10, 0, 6, 0, 0, 6, 0, 0, 0)
+pace = 1.25
+
+[node name="NorthWalker" parent="." instance=ExtResource("1")]
+position = Vector3(163, 0.18, 145)
+route = PackedVector3Array(12, 0, 0, 12, 0, 10, 0, 0, 10, 0, 0, 0)
+pace = 1.38
+
+[node name="EastWalker" parent="." instance=ExtResource("1")]
+position = Vector3(194, 0.18, 150)
+model = ExtResource("2")
+route = PackedVector3Array(0, 0, 21, -4, 0, 21, -4, 0, 13, 0, 0, 13, 0, 0, 0)
+pace = 1.58
+
+[node name="PromenadeWalker" parent="." instance=ExtResource("1")]
+position = Vector3(160.3, 0.18, 176.6)
+route = PackedVector3Array(0, 0, 11, 4, 0, 13, 7, 0, 14.5, 4, 0, 9, 0, 0, 0)
+pace = 1.33

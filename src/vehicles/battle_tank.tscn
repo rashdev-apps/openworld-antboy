@@ -1,0 +1,153 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/tracked_tank.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/tank.glb" id="2"]
+[ext_resource type="Script" path="res://src/vehicles/vehicle_hit_receiver.gd" id="3"]
+[ext_resource type="Script" path="res://src/ui/world_map/world_map_marker.gd" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/tank_engine.wav" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/vehicle_particle.png" id="6"]
+
+[sub_resource type="BoxShape3D" id="Hull"]
+size = Vector3(3.3, 1.21, 5.7)
+
+[sub_resource type="BoxShape3D" id="TurretBounds"]
+size = Vector3(2.35, 0.67, 2.71)
+
+[sub_resource type="PhysicsMaterial" id="Rubber"]
+friction = 0.83
+bounce = 0.02
+
+[sub_resource type="StandardMaterial3D" id="ParticleMaterial"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 1
+albedo_texture = ExtResource("6")
+
+[sub_resource type="QuadMesh" id="ParticleQuad"]
+material = SubResource("ParticleMaterial")
+size = Vector2(0.36, 0.36)
+
+[node name="BattleTank" type="RigidBody3D" groups=["antboy_throwables", "climb_surface"]]
+collision_layer = 36
+collision_mask = 47
+mass = 4200.0
+physics_material_override = SubResource("Rubber")
+linear_damp = 0.12
+angular_damp = 0.86
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 7
+script = ExtResource("1")
+carry_radius = 2.7
+display_name = "Bastion Tank"
+access_distance = 5.6
+chase_distance = 9.5
+kind = 1
+collision_damage_speed = 19.0
+travel = 0.68
+wheel_radius = 0.42
+spring_rate = 47000.0
+spring_damping = 7900.0
+tire_grip = 1.32
+motor_force = 53000.0
+top_speed = 13.4
+
+[node name="Visual" parent="." instance=ExtResource("2")]
+position = Vector3(0, -0.77, 0)
+
+[node name="MapMarker" type="Marker3D" parent="."]
+script = ExtResource("4")
+kind = 2
+marker_name = "Bastion Tank"
+
+[node name="Hull" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.19, 0)
+shape = SubResource("Hull")
+
+[node name="TurretBounds" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.04, 0.28)
+shape = SubResource("TurretBounds")
+
+[node name="Seat" type="Marker3D" parent="."]
+position = Vector3(0, 1.04, 0.22)
+
+[node name="ExitLeft" type="Marker3D" parent="."]
+position = Vector3(-2.55, 0.06, -0.65)
+
+[node name="ExitRight" type="Marker3D" parent="."]
+position = Vector3(2.55, 0.06, -0.65)
+
+[node name="Chase" type="Marker3D" parent="."]
+position = Vector3(0, 1.86, 0.1)
+
+[node name="Suspension" type="Node3D" parent="."]
+
+[node name="Contact1" type="Marker3D" parent="Suspension"]
+position = Vector3(-1.53, 0.13, -2.27)
+
+[node name="Contact2" type="Marker3D" parent="Suspension"]
+position = Vector3(1.53, 0.13, -2.27)
+
+[node name="Contact3" type="Marker3D" parent="Suspension"]
+position = Vector3(-1.53, 0.13, -0.79)
+
+[node name="Contact4" type="Marker3D" parent="Suspension"]
+position = Vector3(1.53, 0.13, -0.79)
+
+[node name="Contact5" type="Marker3D" parent="Suspension"]
+position = Vector3(-1.53, 0.13, 0.67)
+
+[node name="Contact6" type="Marker3D" parent="Suspension"]
+position = Vector3(1.53, 0.13, 0.67)
+
+[node name="Contact7" type="Marker3D" parent="Suspension"]
+position = Vector3(-1.53, 0.13, 2.15)
+
+[node name="Contact8" type="Marker3D" parent="Suspension"]
+position = Vector3(1.53, 0.13, 2.15)
+
+[node name="HitReceiver" type="Node3D" parent="."]
+script = ExtResource("3")
+maximum_health = 320.0
+maximum_armor = 160.0
+aim_offset = Vector3(0, 0.36, 0)
+
+[node name="Smoke" type="CPUParticles3D" parent="."]
+position = Vector3(0.22, 0.6, 0.8)
+emitting = false
+amount = 12
+lifetime = 1.1
+mesh = SubResource("ParticleQuad")
+direction = Vector3(0, 1, 0)
+spread = 26.0
+gravity = Vector3(0, 0.36, 0)
+initial_velocity_min = 0.47
+initial_velocity_max = 2.0
+scale_amount_min = 1.0
+scale_amount_max = 2.3
+color = Color(0.12, 0.14, 0.16, 0.36)
+cast_shadow = 0
+
+[node name="Flame" type="CPUParticles3D" parent="."]
+position = Vector3(0.22, 0.5, 0.8)
+emitting = false
+amount = 10
+lifetime = 0.43
+mesh = SubResource("ParticleQuad")
+direction = Vector3(0, 1, 0)
+spread = 35.0
+gravity = Vector3(0, 2.0, 0)
+initial_velocity_min = 0.51
+initial_velocity_max = 1.1
+scale_amount_min = 0.39
+scale_amount_max = 1.6
+color = Color(1, 0.38, 0.06, 0.83)
+cast_shadow = 0
+
+[node name="Engine" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("5")
+volume_db = -12.0
+unit_size = 6.0
+max_distance = 100.0
+bus = &"Engines"

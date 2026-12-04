@@ -1,0 +1,165 @@
+class_name WorldClimate
+extends Node3D
+
+signal night_changed(active: bool)
+signal display_changed(hour: String, weather: String)
+
+enum Weather { CLEAR, FOG, RAIN }
+
+const DAY_SECONDS: float = 480.0
+const LAMP_RANGE: float = 48.0
+
+@onready var _sun: DirectionalLight3D = $Sun
+@onready var _moon: DirectionalLight3D = $Moon
+@onready var _environment_node: WorldEnvironment = $WorldEnvironment
+@onready var _rain: GPUParticles3D = $Rain
+@onready var _lights: Node3D = $NearLamps
+
+var night: bool = false
+var weather: Weather = Weather.CLEAR
+var hour: float = 15.2
+var _visual_update: float = 0.0
+var _sky_refresh: float = 0.0
+var _underground: bool = false
+var _weather_time: float = 118.0
+var _fog: float = 0.0028
+var _clouds: float = 0.12
+var _environment: Environment
+var _sky_material: ShaderMaterial
+var _lamp_nodes: Array[OmniLight3D] = []
+var _last_caption: String
+
+
+func _ready() -> void:
+	_environment = _environment_node.environment
+	_sky_material = _environment.sky.sky_material as ShaderMaterial
+	for child: Node in _lights.get_children():
+		var lamp: OmniLight3D = child as OmniLight3D
+		if lamp != null:
+			_lamp_nodes.append(lamp)
+	GameManager.quality_changed.connect(_quality)
+	_quality(GameManager.quality)
+	_update_light(1.0)
+
+
+func tick(delta: float, focus: Vector3, chunks: Node3D) -> void:
+	hour = fposmod(hour + delta * 24.0 / DAY_SECONDS, 24.0)
+	_weather_time -= delta
+	if _weather_time <= 0.0:
+		advance_weather()
+	_rain.global_position = focus + Vector3.UP * 10.0
+	_underground = focus.y < -4.5
+	_update_light(delta)
+	_visual_update -= delta
+	if _visual_update <= 0.0:
+		_visual_update = 0.19
+		_update_near_lamps(focus, chunks)
+
+
+func advance_weather() -> void:
+	weather = (((int(weather) + 1) % 3) as Weather)
+	_weather_time = 115.0 + float(weather) * 27.0
+	_emit_caption()
+
+
+func jump_time() -> void:
+	hour = 22.25 if hour >= 6.5 and hour <= 18.5 else 10.0
+	_sky_refresh = 0.0
+	_update_light(1.0)
+
+
+func state_text() -> String:
+	var hours: int = floori(hour)
+	var minutes: int = floori((hour - hours) * 60.0)
+	return "%02d:%02d" % [hours, minutes]
+
+
+func weather_text() -> String:
+	match weather:
+		Weather.FOG:
+			return "Fog"
+		Weather.RAIN:
+			return "Rain"
+	return "Clear"
+
+
+func _update_light(delta: float) -> void:
+	var angle: float = (hour - 6.0) * TAU / 24.0
+	var sun_direction: Vector3 = Vector3(cos(angle) * 0.76, sin(angle), -0.39).normalized()
+	var is_day: float = smoothstep(-0.16, 0.22, sun_direction.y)
+	var dusk: float = (1.0 - smoothstep(0.04, 0.38, absf(sun_direction.y))) * 0.86
+	var wanted_night: bool = sun_direction.y < -0.075
+	var weight: float = 1.0 - exp(-delta * 1.8)
+	if wanted_night != night:
+		night = wanted_night
+		night_changed.emit(night)
+		_quality(GameManager.quality)
+	_sun.basis = Basis.looking_at(-sun_direction, Vector3.UP)
+	_moon.basis = Basis.looking_at(sun_direction, Vector3.UP)
+	_sun.light_energy = maxf(0.0, smoothstep(-0.065, 0.58, sun_direction.y) * 1.03)
+	_sun.light_color = Color(1.0, 0.86, 0.69).lerp(Color(1.0, 0.58, 0.38), dusk)
+	_moon.light_energy = 0.25 * (1.0 - is_day)
+	var ambient: Color = Color(0.42, 0.53, 0.69).lerp(Color(0.79, 0.87, 0.96), is_day)
+	var ambient_energy: float = lerpf(0.58, 0.67, is_day)
+	if _underground:
+		ambient = Color(0.56, 0.49, 0.42)
+		ambient_energy = 0.58
+	_environment.ambient_light_color = _environment.ambient_light_color.lerp(ambient, weight)
+	_environment.ambient_light_energy = lerpf(_environment.ambient_light_energy, ambient_energy, weight)
+	var target_fog: float = 0.0028
+	var target_clouds: float = 0.14
+	match weather:
+		Weather.FOG:
+			target_fog = 0.013
+			target_clouds = 0.48
+		Weather.RAIN:
+			target_fog = 0.007
+			target_clouds = 0.87
+	if _underground:
+		target_fog = 0.003
+	_fog = lerpf(_fog, target_fog, weight)
+	_clouds = lerpf(_clouds, target_clouds, weight)
+	_environment.fog_density = _fog
+	_environment.fog_light_color = Color(0.19, 0.25, 0.36).lerp(Color(0.68, 0.74, 0.77), is_day)
+	_rain.emitting = weather == Weather.RAIN and not _underground
+	_sky_refresh -= delta
+	if _sky_refresh <= 0.0:
+		_sky_refresh = 0.11
+		_sky_material.set_shader_parameter(&"sun_direction", sun_direction)
+		_sky_material.set_shader_parameter(&"daylight", is_day)
+		_sky_material.set_shader_parameter(&"twilight", dusk)
+		_sky_material.set_shader_parameter(&"cloud_cover", _clouds)
+	_emit_caption()
+
+
+func _update_near_lamps(focus: Vector3, chunks: Node3D) -> void:
+	var positions: PackedVector3Array = PackedVector3Array()
+	if night and focus.y >= -4.5:
+		for child: Node in chunks.get_children():
+			if child is OpenWorldChunk:
+				var chunk: OpenWorldChunk = child as OpenWorldChunk
+				chunk.append_lamp_positions(focus, LAMP_RANGE * LAMP_RANGE, positions)
+	for lamp: OmniLight3D in _lamp_nodes:
+		var best: int = -1
+		var best_distance: float = INF
+		for index: int in positions.size():
+			var distance: float = focus.distance_squared_to(positions[index])
+			if distance < best_distance:
+				best = index
+				best_distance = distance
+		lamp.visible = best >= 0
+		if best >= 0:
+			lamp.global_position = positions[best]
+			positions.remove_at(best)
+
+
+func _quality(preset: GameManager.Quality) -> void:
+	_sun.shadow_enabled = preset != GameManager.Quality.LOW and not night
+	_rain.amount_ratio = 0.5 if preset == GameManager.Quality.LOW else 1.0
+
+
+func _emit_caption() -> void:
+	var caption: String = state_text() + weather_text()
+	if caption != _last_caption:
+		_last_caption = caption
+		display_changed.emit(state_text(), weather_text())

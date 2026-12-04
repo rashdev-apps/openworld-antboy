@@ -1,0 +1,48 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/weapons/vehicle_burst.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="FlashMaterial"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.58, 0.19, 0.56)
+emission_enabled = true
+emission = Color(0.8, 0.26, 0.034, 1)
+
+[sub_resource type="SphereMesh" id="FlashMesh"]
+material = SubResource("FlashMaterial")
+radius = 0.82
+height = 1.64
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="SparkMaterial"]
+vertex_color_use_as_albedo = true
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="SparkMesh"]
+material = SubResource("SparkMaterial")
+size = Vector3(0.075, 0.075, 0.075)
+
+[node name="VehicleBurst" type="Node3D" groups=["vehicle_ordnance"]]
+script = ExtResource("1")
+
+[node name="Flash" type="MeshInstance3D" parent="."]
+mesh = SubResource("FlashMesh")
+cast_shadow = 0
+
+[node name="Sparks" type="CPUParticles3D" parent="."]
+emitting = false
+amount = 14
+lifetime = 0.44
+one_shot = true
+explosiveness = 1.0
+local_coords = true
+mesh = SubResource("SparkMesh")
+direction = Vector3(0, 1, 0)
+spread = 125.0
+gravity = Vector3(0, -7, 0)
+initial_velocity_min = 1.1
+initial_velocity_max = 5.9
+color = Color(1, 0.49, 0.12, 1)
+cast_shadow = 0

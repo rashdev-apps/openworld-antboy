@@ -1,0 +1,93 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/world/open_world/world_climate.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/open_world_sky.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("2")
+
+[sub_resource type="Sky" id="Sky"]
+process_mode = 2
+radiance_size = 1
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.79, 0.87, 0.96, 1)
+ambient_light_energy = 0.9
+ambient_light_sky_contribution = 0.0
+reflected_light_source = 1
+tonemap_mode = 3
+fog_enabled = true
+fog_light_color = Color(0.68, 0.74, 0.77, 1)
+fog_light_energy = 0.66
+fog_density = 0.0028
+fog_aerial_perspective = 0.42
+
+[sub_resource type="ParticleProcessMaterial" id="RainMotion"]
+emission_shape = 3
+emission_box_extents = Vector3(15, 3, 15)
+direction = Vector3(0.12, -1, 0.06)
+spread = 3.5
+initial_velocity_min = 12.0
+initial_velocity_max = 17.0
+gravity = Vector3(0.8, -2.8, 0)
+scale_min = 0.72
+scale_max = 1.16
+
+[sub_resource type="StandardMaterial3D" id="RainMaterial"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+billboard_mode = 1
+albedo_color = Color(0.75, 0.86, 0.95, 0.33)
+
+[sub_resource type="QuadMesh" id="RainStreak"]
+material = SubResource("RainMaterial")
+size = Vector2(0.028, 0.54)
+
+[node name="Climate" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 98.0
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+light_color = Color(0.48, 0.62, 0.86, 1)
+light_energy = 0.12
+
+[node name="Rain" type="GPUParticles3D" parent="."]
+emitting = false
+amount = 240
+lifetime = 0.95
+visibility_aabb = AABB(-17, -20, -17, 34, 25, 34)
+process_material = SubResource("RainMotion")
+draw_pass_1 = SubResource("RainStreak")
+cast_shadow = 0
+
+[node name="NearLamps" type="Node3D" parent="."]
+
+[node name="Lamp1" type="OmniLight3D" parent="NearLamps"]
+visible = false
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 2.2
+omni_range = 13.0
+
+[node name="Lamp2" type="OmniLight3D" parent="NearLamps"]
+visible = false
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 2.2
+omni_range = 13.0
+
+[node name="Lamp3" type="OmniLight3D" parent="NearLamps"]
+visible = false
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 2.2
+omni_range = 13.0

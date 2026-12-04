@@ -1,0 +1,33 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/world/training/practice_target.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/practice_target.glb" id="2"]
+
+[ext_resource type="Script" path="res://src/player/antboy_target.gd" id="3"]
+
+[sub_resource type="BoxShape3D" id="TargetShape"]
+size = Vector3(0.77, 1.54, 0.42)
+
+[node name="PracticeTarget" type="StaticBody3D"]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="Hitbox" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.81, 0)
+shape = SubResource("TargetShape")
+
+[node name="Visual" parent="." instance=ExtResource("2")]
+
+[node name="Readout" type="Label3D" parent="."]
+position = Vector3(0, 1.84, 0)
+billboard = 1
+modulate = Color(1, 0.78, 0.53, 1)
+pixel_size = 0.008
+font_size = 37
+outline_size = 8
+text = "100"
+
+
+[node name="HitReceiver" type="Node3D" parent="."]
+script = ExtResource("3")

@@ -1,0 +1,111 @@
+class_name RaycastCar
+extends SuspensionVehicle
+
+const WHEEL_NAMES: Array[String] = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
+var _wheels: Array[Node3D] = []
+var _doors: Array[Node3D] = []
+var _wheel_health: PackedFloat32Array = PackedFloat32Array([100.0, 100.0, 100.0, 100.0])
+var _spin: float = 0.0
+var _brake_level: float = 0.0
+var _brakes: OmniLight3D
+var _fire_wait: float
+@onready var _gun: Marker3D = $Gun
+
+
+func _ready() -> void:
+	super._ready()
+	var model: Node3D = $Visual
+	for wheel_name: String in WHEEL_NAMES:
+		_wheels.append(model.find_child(wheel_name, true, false) as Node3D)
+	_doors.append(model.find_child("Door_L", true, false) as Node3D)
+	_doors.append(model.find_child("Door_R", true, false) as Node3D)
+	_brakes = $BrakeGlow
+
+
+func _steering_angle(index: int, speed: float) -> float:
+	var factor: float = 1.0 - smoothstep(4.0, 22.0, absf(speed)) * 0.74
+	return -_steer * 0.58 * factor if index < 2 else 0.0
+
+
+func _wheel_drive(index: int) -> float:
+	if _brake_level > 0.0:
+		return 0.0
+	var drive: float = maxf(-0.57, command.throttle) if linear_velocity.dot(heading()) > -7.0 or command.throttle >= 0.0 else 0.0
+	return drive * (1.26 if command.boost and drive > 0.0 else 1.0) * (1.55 if index >= 2 else 0.45)
+
+
+func _grip_factor(index: int) -> float:
+	if index >= 2 and has_controls() and command.brake and absf(_steer) > 0.22:
+		return tire_grip * 0.67
+	return tire_grip
+
+
+func _brake_strength(speed: float) -> float:
+	var direction_change: bool = absf(speed) > 1.25 and speed * command.throttle < -0.2
+	_brake_level = 1.0 if command.brake or direction_change else 0.0
+	return _brake_level
+
+
+func _boost_speed() -> float:
+	return 1.36
+
+
+func _wheel_available(index: int) -> bool:
+	return _wheel_health[index] > 0.0
+
+
+func _tick_systems(delta: float) -> void:
+	_fire_wait = maxf(0.0, _fire_wait - delta)
+	if has_controls() and command.primary and _fire_wait <= 0.0:
+		var forward: Vector3 = -global_basis.z
+		var aim: Vector3 = (command.aim_point - _gun.global_position).normalized()
+		if aim.dot(forward) < 0.45:
+			aim = forward
+		if VehicleArsenal.fire(self, _gun.global_position, aim, VehicleArsenal.Shot.GUN):
+			_fire_wait = 0.21
+	var forward_speed: float = linear_velocity.dot(-global_basis.z)
+	_spin = wrapf(_spin + forward_speed / wheel_radius * delta, -PI, PI)
+	var model: Node3D = $Visual
+	for index: int in _wheels.size():
+		var wheel: Node3D = _wheels[index]
+		if wheel != null:
+			wheel.position.y = _mounts[index].y - _wheel_drop[index] - model.position.y
+			wheel.rotation = Vector3(-_spin, _steering_angle(index, forward_speed), 0.0)
+	for index: int in _doors.size():
+		var door: Node3D = _doors[index]
+		if door != null and door.visible:
+			var opening: float = access_pose if (index == 0) == left_access else 0.0
+			door.rotation.y = opening * (-0.86 if index == 0 else 0.86)
+	_brakes.light_energy = 0.82 if has_controls() and _brake_level > 0.0 else 0.0
+
+
+func damage_assembly(world_hit: Vector3, amount: float) -> void:
+	var local: Vector3 = to_local(world_hit)
+	if absf(local.x) > 0.75 and local.y > 0.37 and absf(local.z) < 1.0:
+		var side: int = 0 if local.x < 0.0 else 1
+		var door: Node3D = _doors[side]
+		if door != null and amount >= 28.0:
+			door.hide()
+		return
+	var nearest: int = -1
+	var best: float = 0.78
+	for index: int in _mounts.size():
+		var distance: float = local.distance_to(_mounts[index])
+		if distance < best:
+			best = distance
+			nearest = index
+	if nearest >= 0:
+		_wheel_health[nearest] = maxf(0.0, _wheel_health[nearest] - amount * 1.45)
+		if not _wheel_available(nearest) and _wheels[nearest] != null:
+			_wheels[nearest].hide()
+
+
+func reset_prop() -> void:
+	super.reset_prop()
+	_wheel_health = PackedFloat32Array([100.0, 100.0, 100.0, 100.0])
+	for wheel: Node3D in _wheels:
+		if wheel != null:
+			wheel.show()
+	for door: Node3D in _doors:
+		if door != null:
+			door.show()

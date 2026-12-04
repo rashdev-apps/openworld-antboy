@@ -1,0 +1,50 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/vehicle_director.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/vehicles/raycast_car.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://src/vehicles/battle_tank.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://src/vehicles/attack_helicopter.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://src/world/training/practice_target.tscn" id="5"]
+
+[ext_resource type="PackedScene" path="res://assets/models/civic_motor_pool.glb" id="6"]
+
+[node name="Vehicles" type="Node3D"]
+script = ExtResource("1")
+
+[node name="ScoutCoupe" parent="." instance=ExtResource("2")]
+position = Vector3(146, 0.7, 180)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="BastionTank" parent="." instance=ExtResource("3")]
+position = Vector3(167, 0.91, 182)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="HornetGunship" parent="." instance=ExtResource("4")]
+position = Vector3(180, 0.85, 183)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="GunneryRange" type="Node3D" parent="."]
+
+[node name="TargetWest" parent="GunneryRange" instance=ExtResource("5")]
+position = Vector3(147.2, 0.08, 224)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="TargetCenter" parent="GunneryRange" instance=ExtResource("5")]
+position = Vector3(167, 0.08, 224)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="TargetEast" parent="GunneryRange" instance=ExtResource("5")]
+position = Vector3(180, 0.08, 224)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="ParkingMarkings" parent="." instance=ExtResource("6")]
+position = Vector3(146, 0.171, 180)
+
+[node name="TestingRangeSign" type="Label3D" parent="."]
+position = Vector3(157, 2.1, 181)
+billboard = 1
+pixel_size = 0.022
+font_size = 50
+outline_size = 11
+modulate = Color(0.63, 0.91, 0.99, 1)
+text = "CIVIC MOTOR POOL"

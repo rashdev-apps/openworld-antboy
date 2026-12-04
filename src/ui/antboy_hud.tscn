@@ -1,0 +1,470 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/ui/antboy_hud.gd" id="1"]
+[ext_resource type="Theme" path="res://src/ui/inspection_theme.tres" id="2"]
+[ext_resource type="FontFile" path="res://assets/fonts/BarlowCondensed-Bold.ttf" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="EnergyBack"]
+bg_color = Color(0.02, 0.04, 0.05, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="EnergyFill"]
+bg_color = Color(0.95, 0.58, 0.34, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="ArmorFill"]
+bg_color = Color(0.29, 0.73, 0.8, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="HealthFill"]
+bg_color = Color(0.83, 0.29, 0.25, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="HUD" type="CanvasLayer"]
+process_mode = 3
+
+[node name="Controls" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2")
+script = ExtResource("1")
+
+[node name="Safe" type="Control" parent="Controls"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Identity" type="VBoxContainer" parent="Controls/Safe"]
+offset_left = 28.0
+offset_top = 23.0
+offset_right = 250.0
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Controls/Safe/Identity"]
+layout_mode = 2
+text = "TRAINING YARD"
+theme_override_fonts/font = ExtResource("3")
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 0.8)
+theme_override_constants/shadow_offset_y = 2
+
+[node name="State" type="Label" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "NORMAL"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(1, 0.74, 0.5, 1)
+
+[node name="Health" type="ProgressBar" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 11)
+theme_override_styles/background = SubResource("EnergyBack")
+theme_override_styles/fill = SubResource("HealthFill")
+value = 100.0
+show_percentage = false
+tooltip_text = "Antboy health"
+
+[node name="Energy" type="ProgressBar" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 9)
+theme_override_styles/background = SubResource("EnergyBack")
+theme_override_styles/fill = SubResource("EnergyFill")
+value = 100.0
+show_percentage = false
+tooltip_text = "Ability energy"
+
+[node name="Armor" type="ProgressBar" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 6)
+theme_override_styles/background = SubResource("EnergyBack")
+theme_override_styles/fill = SubResource("ArmorFill")
+value = 100.0
+show_percentage = false
+tooltip_text = "Armor"
+
+[node name="Telemetry" type="Label" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.73, 0.93, 0.96, 1)
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 1)
+theme_override_constants/shadow_offset_y = 2
+
+[node name="Objective" type="Label" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.77, 0.54, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.023, 0.035, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="ObjectiveDetail" type="Label" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.023, 0.035, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="Wanted" type="Label" parent="Controls/Safe/Identity"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.55, 0.43, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.023, 0.035, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Nav" type="HBoxContainer" parent="Controls/Safe"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_right = -28.0
+offset_top = 23.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Bay" type="Button" parent="Controls/Safe/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(82, 44)
+mouse_filter = 2
+focus_mode = 0
+text = "Bay"
+
+[node name="Restart" type="Button" parent="Controls/Safe/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(82, 44)
+mouse_filter = 2
+focus_mode = 0
+text = "Restart"
+
+[node name="Pause" type="Button" parent="Controls/Safe/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(82, 44)
+mouse_filter = 2
+focus_mode = 0
+text = "Pause"
+
+[node name="VehicleUse" type="Button" parent="Controls/Safe"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -115.0
+offset_right = 115.0
+offset_top = -86.0
+offset_bottom = -29.0
+mouse_filter = 2
+focus_mode = 0
+text = "Drive"
+tooltip_text = "R"
+theme_override_colors/font_color = Color(1, 0.8, 0.53, 1)
+
+[node name="Actions" type="VBoxContainer" parent="Controls/Safe"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -28.0
+offset_bottom = -29.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Powers" type="HBoxContainer" parent="Controls/Safe/Actions"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Swarm" type="Button" parent="Controls/Safe/Actions/Powers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(90, 52)
+mouse_filter = 2
+focus_mode = 0
+text = "Swarm"
+tooltip_text = "G"
+
+[node name="Blast" type="Button" parent="Controls/Safe/Actions/Powers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(90, 52)
+mouse_filter = 2
+focus_mode = 0
+text = "Blast"
+tooltip_text = "X"
+
+[node name="Dash" type="Button" parent="Controls/Safe/Actions/Powers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(90, 52)
+mouse_filter = 2
+focus_mode = 0
+text = "Dash"
+tooltip_text = "Q"
+
+[node name="Size" type="Button" parent="Controls/Safe/Actions/Powers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(90, 52)
+mouse_filter = 2
+focus_mode = 0
+text = "Size"
+tooltip_text = "V"
+
+[node name="Movement" type="HBoxContainer" parent="Controls/Safe/Actions"]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Grab" type="Button" parent="Controls/Safe/Actions/Movement"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(108, 70)
+mouse_filter = 2
+focus_mode = 0
+text = "Grab"
+tooltip_text = "E"
+
+[node name="Melee" type="Button" parent="Controls/Safe/Actions/Movement"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(108, 70)
+mouse_filter = 2
+focus_mode = 0
+text = "Melee"
+tooltip_text = "F"
+
+[node name="Jump" type="Button" parent="Controls/Safe/Actions/Movement"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(108, 70)
+mouse_filter = 2
+focus_mode = 0
+text = "Jump"
+tooltip_text = "Space"
+
+[node name="VehicleActions" type="VBoxContainer" parent="Controls/Safe"]
+visible = false
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -28.0
+offset_bottom = -29.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="AltitudeGroup" type="VBoxContainer" parent="Controls/Safe/VehicleActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="AltitudeTitle" type="Label" parent="Controls/Safe/VehicleActions/AltitudeGroup"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "LIFT"
+theme_override_colors/font_color = Color(0.73, 0.93, 0.96, 1)
+
+[node name="Collective" type="VSlider" parent="Controls/Safe/VehicleActions/AltitudeGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(62, 133)
+mouse_filter = 2
+focus_mode = 0
+min_value = -1.0
+max_value = 1.0
+step = 0.01
+ticks_on_borders = true
+tick_count = 3
+
+[node name="AirSteering" type="HBoxContainer" parent="Controls/Safe/VehicleActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Weapons" type="HBoxContainer" parent="Controls/Safe/VehicleActions"]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="YawLeft" type="Button" parent="Controls/Safe/VehicleActions/AirSteering"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 53)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Turn L"
+
+[node name="YawRight" type="Button" parent="Controls/Safe/VehicleActions/AirSteering"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 53)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Turn R"
+
+[node name="VehicleLock" type="Button" parent="Controls/Safe/VehicleActions/AirSteering"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 53)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Lock"
+
+[node name="VehicleBoost" type="Button" parent="Controls/Safe/VehicleActions/Weapons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 53)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Nitro"
+
+[node name="VehicleBrake" type="Button" parent="Controls/Safe/VehicleActions/Weapons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 53)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Brake"
+
+[node name="VehicleSecondary" type="Button" parent="Controls/Safe/VehicleActions/Weapons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 53)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "MG"
+
+[node name="VehiclePrimary" type="Button" parent="Controls/Safe/VehicleActions/Weapons"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 53)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Fire"
+
+[node name="Pedals" type="HBoxContainer" parent="Controls/Safe/VehicleActions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="VehicleReverse" type="Button" parent="Controls/Safe/VehicleActions/Pedals"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(124, 76)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Reverse"
+
+[node name="VehicleGas" type="Button" parent="Controls/Safe/VehicleActions/Pedals"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(124, 76)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Gas"
+
+[node name="ControlTip" type="Label" parent="Controls/Safe"]
+unique_name_in_owner = true
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -55.0
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 0.9)
+theme_override_constants/shadow_offset_y = 2
+text = "Drag left to move · Drag right to look"
+
+[node name="Notice" type="Label" parent="Controls/Safe"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.81
+anchor_bottom = 0.81
+offset_left = -225.0
+offset_right = 225.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 0.79, 0.54, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.023, 0.03, 1)
+theme_override_constants/shadow_offset_y = 2
+
+[node name="PausedText" type="Label" parent="Controls/Safe"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -125.0
+offset_right = 125.0
+offset_top = -91.0
+horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("3")
+theme_override_font_sizes/font_size = 54
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 0.9)
+theme_override_constants/shadow_offset_y = 3
+text = "PAUSED"

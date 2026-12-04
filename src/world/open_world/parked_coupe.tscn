@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://src/world/training/throwable_car.tscn" id="1"]
+[ext_resource type="Script" path="res://src/world/open_world/world_headlights.gd" id="2"]
+
+[node name="ParkedCoupe" instance=ExtResource("1")]
+
+[node name="Headlights" type="Node3D" parent="."]
+visible = false
+script = ExtResource("2")
+
+[node name="Left" type="SpotLight3D" parent="Headlights"]
+position = Vector3(-0.59, 0.09, -2.25)
+rotation_degrees = Vector3(-5, 0, 0)
+light_color = Color(1, 0.88, 0.67, 1)
+light_energy = 2.1
+spot_range = 14.0
+spot_angle = 27.0
+
+[node name="Right" type="SpotLight3D" parent="Headlights"]
+position = Vector3(0.59, 0.09, -2.25)
+rotation_degrees = Vector3(-5, 0, 0)
+light_color = Color(1, 0.88, 0.67, 1)
+light_energy = 2.1
+spot_range = 14.0
+spot_angle = 27.0

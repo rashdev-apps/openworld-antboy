@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/world/training/throwable_prop.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/car.glb" id="2"]
+
+[sub_resource type="BoxShape3D" id="ChassisBounds"]
+size = Vector3(1.96, 0.95, 4.33)
+
+[node name="TrainingCoupe" type="RigidBody3D" groups=["antboy_throwables", "climb_surface"]]
+collision_layer = 36
+collision_mask = 47
+mass = 720.0
+continuous_cd = true
+contact_monitor = true
+max_contacts_reported = 6
+script = ExtResource("1")
+carry_radius = 1.85
+
+[node name="Bounds" type="CollisionShape3D" parent="."]
+shape = SubResource("ChassisBounds")
+
+[node name="Visual" parent="." instance=ExtResource("2")]
+position = Vector3(0, -0.47, 0)
