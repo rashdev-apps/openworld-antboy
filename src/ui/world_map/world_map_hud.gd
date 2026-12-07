@@ -23,8 +23,7 @@ const DRAG_THRESHOLD: float = 10.0
 @onready var _discovery: Label = %Discovery
 @onready var _weather: Button = %Weather
 @onready var _beacon: Button = %Beacon
-@onready var _loading: Control = %Loading
-@onready var _loading_status: Label = %LoadingStatus
+var _loading: bool
 
 var map_open: bool:
 	get:
@@ -39,6 +38,11 @@ var _panned: bool = false
 var _refresh: float = 0.0
 var _selected: StringName
 var _show_beacon: bool = true
+var _interaction_blocked: bool = false
+
+
+func set_interaction_blocked(blocked: bool) -> void:
+	_interaction_blocked = blocked
 
 
 func _ready() -> void:
@@ -64,9 +68,8 @@ func bind(navigation: WorldNavigation, player: Antboy) -> void:
 
 
 func set_loading(message: String) -> void:
-	_loading.visible = not message.is_empty()
-	_loading_status.text = message
-	_radar_card.visible = not _loading.visible
+	_loading = not message.is_empty()
+	_radar_card.visible = not _loading
 
 
 func set_climate(hour: String, weather_name: String) -> void:
@@ -75,14 +78,13 @@ func set_climate(hour: String, weather_name: String) -> void:
 
 
 func open_map() -> void:
-	if map_open or _loading.visible or _nav == null:
+	if map_open or _interaction_blocked or _loading or _nav == null:
 		return
 	_points.clear()
 	_panned = false
 	_full.show()
 	_radar_card.hide()
-	_map.underground = _player.global_position.y < -4.5
-	_reframe_layer()
+	_focus_player()
 	_update_sidebar()
 	visibility_toggled.emit(true)
 
@@ -91,7 +93,7 @@ func close_map() -> void:
 	if not map_open:
 		return
 	_full.hide()
-	_radar_card.visible = not _loading.visible
+	_radar_card.visible = not _loading
 	_points.clear()
 	visibility_toggled.emit(false)
 
@@ -103,7 +105,7 @@ func _process(delta: float) -> void:
 	if _refresh <= 0.0:
 		_refresh = 0.066
 		var canvas: WorldMapCanvas = _map if map_open else _radar
-		canvas.update_tracker(_player.global_position, _player.view.view_forward())
+		canvas.update_tracker(_player.global_position, _player.facing)
 
 
 func _notification(what: int) -> void:
@@ -113,7 +115,7 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _nav == null or _loading.visible:
+	if _nav == null or _loading or _interaction_blocked:
 		return
 	if event.is_action_pressed(&"world_map"):
 		if map_open:
@@ -203,18 +205,19 @@ func _move_pointer(pointer: int, point: Vector2) -> void:
 		_pinch(pointer, previous, point)
 	elif _panned or _press_origin.distance_squared_to(point) >= DRAG_THRESHOLD * DRAG_THRESHOLD:
 		_panned = true
-		_map.pan(point - previous)
+		_map.pan(_local(point) - _local(previous))
 
 
 func _pinch(pointer: int, previous: Vector2, point: Vector2) -> void:
 	var keys: Array[int] = _points.keys()
 	var other_pointer: int = keys[1] if keys[0] == pointer else keys[0]
-	var other: Vector2 = _points[other_pointer]
-	var before: float = maxf(2.0, other.distance_to(previous))
-	var after: float = maxf(2.0, other.distance_to(point))
-	var center: Vector2 = (point + other) * 0.5
-	_map.pan((point - previous) * 0.5)
-	_map.zoom_at(after / before, _local(center))
+	var other: Vector2 = _local(_points[other_pointer])
+	var old_local: Vector2 = _local(previous)
+	var new_local: Vector2 = _local(point)
+	var before: float = maxf(2.0, other.distance_to(old_local))
+	var after: float = maxf(2.0, other.distance_to(new_local))
+	_map.pan((new_local - old_local) * 0.5)
+	_map.zoom_at(after / before, (new_local + other) * 0.5)
 
 
 func _end_pointer(pointer: int, point: Vector2) -> void:
@@ -258,10 +261,7 @@ func _activate(action: StringName) -> void:
 			_map.selection = _selected
 			_reframe_layer()
 		&"center":
-			if (_player.global_position.y < -4.5) == _map.underground:
-				_map.recenter(_player.global_position)
-			else:
-				_reframe_layer()
+			_focus_player()
 		&"clear":
 			_selected = &""
 			_map.selection = _selected
@@ -285,6 +285,18 @@ func _activate(action: StringName) -> void:
 	_update_sidebar()
 
 
+func _focus_player() -> void:
+	var below: bool = _player.global_position.y < -4.5
+	if _map.underground != below:
+		_selected = &""
+		_map.selection = &""
+	_map.underground = below
+	_layer.text = "Tunnels" if below else "Surface"
+	_map.zoom = 2.6 if below else 2.2
+	_map.recenter(_player.global_position)
+	_map.update_tracker(_player.global_position, _player.facing)
+
+
 func _reframe_layer() -> void:
 	_layer.text = "Tunnels" if _map.underground else "Surface"
 	_map.fit_world()
@@ -297,6 +309,9 @@ func _reframe_layer() -> void:
 func _update_sidebar() -> void:
 	if _nav == null:
 		return
+	if not _nav.waypoint_active:
+		_selected = &""
+		_map.selection = &""
 	var item: WorldLandmark = _nav.layout.landmark(_selected)
 	_destination.text = item.title if item != null else ("Custom waypoint" if _nav.waypoint_active else "Place a waypoint")
 	if _nav.route_length > 0.0:
@@ -314,7 +329,7 @@ func _update_sidebar() -> void:
 
 
 func _local(point: Vector2) -> Vector2:
-	return point - _map.get_global_rect().position
+	return _map.get_global_transform_with_canvas().affine_inverse() * point
 
 
 func _update_safe_area() -> void:

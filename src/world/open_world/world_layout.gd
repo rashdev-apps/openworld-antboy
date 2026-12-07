@@ -8,6 +8,8 @@ extends Resource
 @export var landmarks: Array[WorldLandmark] = []
 @export var road_points: PackedVector3Array = PackedVector3Array()
 @export var road_edges: PackedInt32Array = PackedInt32Array()
+@export var shortcuts: Array[WorldShortcut] = []
+@export var generation: WorldGenerationSettings
 @export var spawn: Vector3
 
 

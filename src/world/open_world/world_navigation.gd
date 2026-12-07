@@ -4,6 +4,7 @@ extends Node
 signal route_changed
 signal waypoint_changed
 signal discoveries_changed
+signal activity_changed
 
 const REROUTE_METERS: float = 12.0
 const FAST_TRAVEL_RADIUS: float = 23.0
@@ -15,6 +16,8 @@ var route: PackedVector3Array = PackedVector3Array()
 var route_length: float = 0.0
 var unlocked: Array[String] = []
 var discovered: Array[String] = []
+var activity_offers: PackedVector3Array = PackedVector3Array()
+var activity_goal: Vector3 = Vector3.INF
 
 var _graph: WorldRoadGraph = WorldRoadGraph.new()
 var _last_start: Vector3 = Vector3.INF
@@ -28,6 +31,9 @@ func configure(world_layout: WorldLayout) -> void:
 	var profile: PlayerProfile = SaveManager.get_profile()
 	discovered = profile.discovered_zones
 	unlocked = profile.unlocked_travel_points
+	for shortcut: WorldShortcut in layout.shortcuts:
+		if shortcut.id in discovered:
+			_graph.add_shortcut(shortcut.points)
 
 
 func set_waypoint(target: Vector3, origin: Vector3) -> void:
@@ -62,6 +68,14 @@ func tick(player_position: Vector3, zone: StringName, delta: float) -> void:
 	if not zone.is_empty() and String(zone) not in discovered:
 		discovered.append(String(zone))
 		changed = true
+	if absf(player_position.y) < 7.0:
+		for shortcut: WorldShortcut in layout.shortcuts:
+			if player_position.distance_squared_to(shortcut.discovery_point) <= 45.0 and shortcut.id not in discovered:
+				discovered.append(shortcut.id)
+				_graph.add_shortcut(shortcut.points)
+				if waypoint_active:
+					_update_route(player_position)
+				changed = true
 	for point: WorldLandmark in layout.landmarks:
 		if point.underground() == (player_position.y < -4.5) and point.arrival.distance_squared_to(player_position) <= FAST_TRAVEL_RADIUS * FAST_TRAVEL_RADIUS:
 			if String(point.id) not in unlocked:
@@ -109,7 +123,10 @@ func save_discoveries() -> void:
 
 func _update_route(origin: Vector3) -> void:
 	_last_start = origin
-	route = _graph.route(origin, waypoint)
+	var route_origin: Vector3 = origin
+	if origin.y >= -4.5:
+		route_origin.y = 0.0
+	route = _graph.route(route_origin, waypoint)
 	route_length = 0.0
 	for index: int in range(1, route.size()):
 		route_length += route[index - 1].distance_to(route[index])

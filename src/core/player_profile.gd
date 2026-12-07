@@ -1,7 +1,7 @@
 class_name PlayerProfile
 extends RefCounted
 
-const VERSION: int = 3
+const VERSION: int = 4
 const MAX_COUNTER: int = 2_000_000_000
 
 var upgrades: Dictionary[String, int] = {}
@@ -10,10 +10,13 @@ var garage_vehicles: Array[String] = []
 var discovered_zones: Array[String] = []
 var unlocked_travel_points: Array[String] = []
 var mission_progress: Dictionary[String, int] = {}
+var activity_progress: Dictionary[String, int] = {}
+var business_level: int = 0
+var business_collection_time: int = 0
 var ads_removed: bool = false
 var cash: int = 0
 var experience: int = 0
-var graphics_quality: int = 1
+var graphics_quality: int = 0
 var frame_rate_target: int = 60
 var revision: int = 0
 
@@ -27,6 +30,9 @@ func to_json() -> Dictionary:
 		"discovered_zones": discovered_zones.duplicate(),
 		"unlocked_travel_points": unlocked_travel_points.duplicate(),
 		"mission_progress": mission_progress.duplicate(),
+		"activity_progress": activity_progress.duplicate(),
+		"business_level": business_level,
+		"business_collection_time": business_collection_time,
 		"ads_removed": ads_removed,
 		"cash": cash,
 		"experience": experience,
@@ -43,12 +49,18 @@ static func from_json(data: Dictionary) -> PlayerProfile:
 	profile.discovered_zones = _read_ids(data.get("discovered_zones"))
 	profile.unlocked_travel_points = _read_ids(data.get("unlocked_travel_points"))
 	profile.mission_progress = _read_counters(data.get("mission_progress"))
+	profile.activity_progress = _read_counters(data.get("activity_progress"))
+	profile.business_level = bounded_int(data.get("business_level"), 0, 3, 0)
+	profile.business_collection_time = bounded_int(data.get("business_collection_time"), 0, 4_000_000_000, 0)
 	var saved_entitlement: Variant = data.get("ads_removed", false)
 	profile.ads_removed = saved_entitlement is bool and saved_entitlement == true
 	profile.cash = bounded_int(data.get("cash"), 0, MAX_COUNTER, 0)
 	profile.experience = bounded_int(data.get("experience"), 0, MAX_COUNTER, 0)
-	profile.graphics_quality = bounded_int(data.get("graphics_quality"), 0, 2, 1)
-	var fps: int = bounded_int(data.get("frame_rate_target"), 30, 120, 60)
+	profile.graphics_quality = bounded_int(data.get("graphics_quality"), 0, 2, 0)
+	# Older profiles stored Medium even when the player never opened the quality selector.
+	if bounded_int(data.get("version"), 0, VERSION, VERSION) < VERSION and profile.graphics_quality == 1:
+		profile.graphics_quality = 0
+	var fps: int = bounded_int(data.get("frame_rate_target"), 30, 120, profile.frame_rate_target)
 	if fps in [30, 60, 90, 120]:
 		profile.frame_rate_target = fps
 	return profile

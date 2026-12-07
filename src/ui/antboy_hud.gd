@@ -4,12 +4,17 @@ extends Control
 signal return_requested
 signal reset_requested
 signal vehicle_interact_requested
+signal world_activity_requested
+signal world_activity_abandoned
+signal vehicle_call_requested(kind: int)
+signal phone_visibility_changed(open: bool)
 
 enum VehicleAction { PRIMARY, SECONDARY, BRAKE, BOOST, GAS, REVERSE, LEFT, RIGHT, LOCK }
 
 const NO_POINTER: int = -3
 const MOUSE_LOOK: int = -1
 const MOUSE_ACTION: int = -2
+const PHONE_PAUSE_REASON: StringName = &"vehicle_phone"
 const PAD_RADIUS: float = 76.0
 const DEAD_ZONE: float = 0.15
 
@@ -17,7 +22,10 @@ const DEAD_ZONE: float = 0.15
 @onready var _pause: Button = %Pause
 @onready var _restart: Button = %Restart
 @onready var _bay: Button = %Bay
-@onready var _size: Button = %Size
+@onready var _run: Button = %Run
+@onready var _phone_button: Button = %Phone
+@onready var _phone: VehiclePhone = $VehiclePhone
+@onready var _guard: Button = %Guard
 @onready var _grab: Button = %Grab
 @onready var _energy: ProgressBar = %Energy
 @onready var _state: Label = %State
@@ -35,11 +43,15 @@ const DEAD_ZONE: float = 0.15
 @onready var _objective_detail: Label = %ObjectiveDetail
 @onready var _wanted: Label = %Wanted
 @onready var _telemetry: Label = %Telemetry
+@onready var _activity_button: Button = %Activity
+@onready var _activity_label: Label = %ActivityText
+@onready var _activity_abandon: Button = %ActivityAbandon
 
 var _vehicle: BaseVehicle
 var _candidate: BaseVehicle
 var _vehicle_buttons: Dictionary[Button, VehicleAction] = {}
 var _held_buttons: Dictionary[int, VehicleAction] = {}
+var _held_foot_buttons: Dictionary[int, Button] = {}
 var _collective_pointer: int = NO_POINTER
 var _lock_screen: Vector2 = Vector2.INF
 
@@ -51,13 +63,14 @@ var _joystick: Vector2
 var _knob: Vector2
 var _damage_flash: float
 var _notice_time: float = 0.0
+var _phone_enabled: bool = false
 var _external_input_blocked: bool = false
 
 
 func _ready() -> void:
 	_buttons = {
-		%Dash: Antboy.Action.DASH, %Blast: Antboy.Action.BLAST, %Swarm: Antboy.Action.SWARM,
-		_size: Antboy.Action.SIZE, _grab: Antboy.Action.GRAB,
+		%Dash: Antboy.Action.DASH, %Swarm: Antboy.Action.SWARM,
+		_guard: Antboy.Action.GUARD, _grab: Antboy.Action.GRAB,
 		%Melee: Antboy.Action.MELEE, %Jump: Antboy.Action.JUMP,
 	}
 	_vehicle_buttons = {
@@ -66,32 +79,105 @@ func _ready() -> void:
 		%VehicleGas: VehicleAction.GAS, %VehicleReverse: VehicleAction.REVERSE,
 		%YawLeft: VehicleAction.LEFT, %YawRight: VehicleAction.RIGHT, %VehicleLock: VehicleAction.LOCK,
 	}
+	_style_action_buttons()
+	_phone.dismiss_requested.connect(_close_phone)
+	_phone.call_requested.connect(_call_from_phone)
 	_set_foot_tip()
 	get_viewport().size_changed.connect(_update_safe_area)
 	GameManager.state_changed.connect(_state_changed)
 	_update_safe_area()
 
 
+func _style_action_buttons() -> void:
+	var normal: StyleBoxFlat = _action_style(Color("#122431ea"), Color("#4d7585"), 15)
+	var hold: StyleBoxFlat = _action_style(Color("#287986"), Color("#8adbd9"), 15)
+	var fight: StyleBoxFlat = _action_style(Color("#e38454"), Color("#ffbf85"), 23)
+	var fight_hold: StyleBoxFlat = _action_style(Color("#ffc78d"), Color("#ffe0b7"), 23)
+	var buttons: Array[Button] = []
+	buttons.assign(_buttons.keys())
+	buttons.append(_run)
+	buttons.append_array(_vehicle_buttons.keys())
+	for button: Button in buttons:
+		var primary: bool = button == %Melee
+		button.add_theme_stylebox_override("normal", fight if primary else normal)
+		button.add_theme_stylebox_override("hover", (fight_hold if primary else hold))
+		button.add_theme_stylebox_override("pressed", fight_hold if primary else hold)
+		if primary:
+			button.add_theme_font_size_override("font_size", 26)
+			for label_color: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+				button.add_theme_color_override(label_color, Color("#231814"))
+
+
+func _action_style(fill: Color, border: Color, radius: int) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(radius)
+	style.shadow_color = Color("#070e1788")
+	style.shadow_offset = Vector2(0.0, 2.0)
+	style.shadow_size = 4
+	style.content_margin_left = 11
+	style.content_margin_right = 11
+	return style
+
+
 func bind(player: Antboy) -> void:
 	_player = player
-	_player.size_changed.connect(_size_changed)
+	_player.powers.guard_changed.connect(_guard_changed)
 	_player.health_changed.connect(_health_changed)
 	_player.action_feedback.connect(_feedback)
 	_player.powers.energy_changed.connect(_energy_changed)
 	_player.powers.held_changed.connect(_held_changed)
-	_size_changed(player.size_mode)
+	_guard_changed(player.powers.guarding)
 	_energy_changed(player.powers.energy)
 
 
 func set_external_input_blocked(blocked: bool) -> void:
 	_external_input_blocked = blocked
 	if blocked:
+		_close_phone()
 		_clear_pointers()
 	queue_redraw()
 
 
 func world_input_available() -> bool:
 	return not _external_input_blocked and not get_tree().paused
+
+
+func enable_vehicle_phone() -> void:
+	_phone_enabled = true
+	_phone_button.show()
+
+
+func _open_phone() -> void:
+	if not _phone_enabled or not world_input_available() or _player.health <= 0.0:
+		return
+	if _vehicle != null:
+		_feedback("Exit the vehicle to use the phone")
+		return
+	_clear_pointers()
+	_phone.show()
+	GameManager.set_pause_reason(PHONE_PAUSE_REASON, true)
+	phone_visibility_changed.emit(true)
+
+
+func _close_phone() -> void:
+	if not is_instance_valid(_phone) or not _phone.visible:
+		return
+	_phone.hide()
+	GameManager.set_pause_reason(PHONE_PAUSE_REASON, false)
+	phone_visibility_changed.emit(false)
+
+
+func _call_from_phone(kind: int) -> void:
+	_close_phone()
+	vehicle_call_requested.emit(kind)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_phone) and _phone.visible:
+		GameManager.set_pause_reason(PHONE_PAUSE_REASON, false)
 
 
 func set_vehicle_candidate(candidate: BaseVehicle) -> void:
@@ -101,6 +187,12 @@ func set_vehicle_candidate(candidate: BaseVehicle) -> void:
 	_vehicle_use.visible = candidate != null
 	if candidate != null:
 		_vehicle_use.text = ("Drive " if candidate.kind != BaseVehicle.Kind.HELICOPTER else "Fly ") + candidate.display_name
+
+
+func set_traffic_candidate(vehicle_name: String) -> void:
+	_candidate = null
+	_vehicle_use.text = "Drive " + vehicle_name
+	_vehicle_use.show()
 
 
 func set_mounted_vehicle(vehicle: BaseVehicle) -> void:
@@ -115,15 +207,17 @@ func set_mounted_vehicle(vehicle: BaseVehicle) -> void:
 	_vehicle_use.visible = mounted
 	_telemetry.visible = mounted
 	_armor.visible = mounted
+	_phone_button.visible = _phone_enabled and not mounted
 	if not mounted:
 		_set_foot_tip()
 		_state.modulate = Color.WHITE
 		_energy.tooltip_text = "Ability energy"
-		_size_changed(_player.size_mode)
+		_guard_changed(_player.powers.guarding)
 		_energy_changed(_player.powers.energy)
 		return
 
 	_vehicle_use.text = "Exit vehicle"
+	_state.show()
 	_energy.tooltip_text = "Hull integrity"
 	var car: bool = vehicle.kind == BaseVehicle.Kind.CAR
 	var air: bool = vehicle.kind == BaseVehicle.Kind.HELICOPTER
@@ -142,7 +236,7 @@ func set_mounted_vehicle(vehicle: BaseVehicle) -> void:
 	turn.visible = air
 	_altitude_group.visible = air
 	if OS.has_feature("mobile"):
-		_control_tip.text = "Left stick to tilt · Right drag to look" if air else ("Steer left · Hold Gas or Reverse" if car else "Left stick to drive · Right drag to look")
+		_control_tip.text = "Drag right to aim · Hold Lock for guided missiles" if air else ("Steer left · Hold Gas, Reverse or Nitro" if car else "Left stick to drive · Right drag to look")
 	elif air:
 		_control_tip.text = "WASD tilt · Q/E turn · Space/C altitude · G lock · F/X fire"
 	elif car:
@@ -160,9 +254,13 @@ func update_vehicle_status(vehicle: BaseVehicle) -> void:
 		roundi(vehicle.speed_kph()), roundi(_energy.value), roundi(_armor.value),
 	]
 	_lock_screen = Vector2.INF
+	if vehicle is RaycastCar and vehicle.has_controls() and vehicle.command.boost:
+		status += "    NITRO"
 	if vehicle is AttackHelicopter:
 		var helicopter: AttackHelicopter = vehicle as AttackHelicopter
-		status += "    Elev %d m" % roundi(vehicle.global_position.y)
+		status += "    Elev %d m    %s" % [
+			roundi(vehicle.global_position.y), "Missiles ready" if helicopter.missile_ready else "Reloading",
+		]
 		var target: AntboyTarget = helicopter.locked_target
 		if target != null:
 			status += "    LOCKED"
@@ -186,10 +284,23 @@ func vehicle_feedback(message: String) -> void:
 	_feedback(message)
 
 
+func set_activity_display(message: String, action: String) -> void:
+	_activity_label.visible = not message.is_empty()
+	if _activity_label.text != message:
+		_activity_label.text = message
+	_activity_button.visible = not action.is_empty()
+	if _activity_button.text != action:
+		_activity_button.text = action
+
+
+func show_activity_abandon(visible_now: bool) -> void:
+	_activity_abandon.visible = visible_now
+
+
 func _set_foot_tip() -> void:
 	_control_tip.text = (
 		"Drag left to move · Drag right to look" if OS.has_feature("mobile")
-		else "WASD to move · Right drag to look · Space to jump"
+		else "WASD to move · Shift to run · Right drag to look"
 	)
 
 
@@ -235,25 +346,40 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _external_input_blocked or not is_instance_valid(_player):
 		return
-	if event.is_action_pressed(&"vehicle_interact") and not get_tree().paused:
-		vehicle_interact_requested.emit()
+	if _phone.visible:
 		get_viewport().set_input_as_handled()
+		_phone.receive_input(event)
 		return
-	if event.is_action_pressed(&"ui_cancel"):
-		_toggle_pause()
+	if _phone_enabled and event.is_action_pressed(&"world_phone"):
 		get_viewport().set_input_as_handled()
+		_open_phone()
+		return
+	if event.is_action_pressed(&"vehicle_interact") and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		vehicle_interact_requested.emit()
+		return
+	if event is InputEventKey and _activity_button.visible and not get_tree().paused:
+		var key: InputEventKey = event as InputEventKey
+		if key.physical_keycode == KEY_H and key.pressed and not key.echo:
+			get_viewport().set_input_as_handled()
+			world_activity_requested.emit()
+			return
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_toggle_pause()
 		return
 	if event is InputEventScreenTouch:
+		# A touch action can replace the current scene and detach this HUD.
+		get_viewport().set_input_as_handled()
 		var touch: InputEventScreenTouch = event as InputEventScreenTouch
 		if touch.pressed and not touch.canceled:
 			_start_pointer(touch.position, touch.index, true)
 		else:
 			_end_pointer(touch.index)
-		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var drag: InputEventScreenDrag = event as InputEventScreenDrag
-		_drag_pointer(drag.index, drag.position, drag.relative)
 		get_viewport().set_input_as_handled()
+		_drag_pointer(drag.index, drag.position, drag.relative)
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
 		var mouse: InputEventMouseButton = event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_RIGHT:
@@ -318,6 +444,20 @@ func _start_pointer(position_in_view: Vector2, pointer: int, touch: bool) -> voi
 		return
 	if get_tree().paused:
 		return
+	if _phone_button.visible and _phone_button.get_global_rect().has_point(position_in_view):
+		_open_phone()
+		return
+	if _run.is_visible_in_tree() and _run.get_global_rect().has_point(position_in_view):
+		_player.run_enabled = not _player.run_enabled
+		_run.set_pressed_no_signal(_player.run_enabled)
+		_run.text = "Running" if _player.run_enabled else "Run"
+		return
+	if _activity_button.visible and _activity_button.get_global_rect().has_point(position_in_view):
+		world_activity_requested.emit()
+		return
+	if _activity_abandon.visible and _activity_abandon.get_global_rect().has_point(position_in_view):
+		world_activity_abandoned.emit()
+		return
 	if _vehicle_use.visible and _vehicle_use.get_global_rect().has_point(position_in_view):
 		vehicle_interact_requested.emit()
 		return
@@ -333,6 +473,8 @@ func _start_pointer(position_in_view: Vector2, pointer: int, touch: bool) -> voi
 			return
 	for button: Button in _buttons:
 		if button.is_visible_in_tree() and button.get_global_rect().has_point(position_in_view):
+			_held_foot_buttons[pointer] = button
+			button.set_pressed_no_signal(true)
 			_player.queue_action(_buttons[button])
 			return
 	if not touch or not _safe.get_global_rect().has_point(position_in_view):
@@ -369,6 +511,10 @@ func _update_collective(point: Vector2) -> void:
 
 
 func _end_pointer(pointer: int) -> void:
+	if _held_foot_buttons.has(pointer):
+		_held_foot_buttons[pointer].set_pressed_no_signal(false)
+		@warning_ignore("return_value_discarded")
+		_held_foot_buttons.erase(pointer)
 	if pointer == _collective_pointer:
 		_collective_pointer = NO_POINTER
 		_collective.value = 0.0
@@ -388,6 +534,9 @@ func _clear_pointers() -> void:
 	_look_pointer = NO_POINTER
 	_collective_pointer = NO_POINTER
 	_held_buttons.clear()
+	for button: Button in _held_foot_buttons.values():
+		button.set_pressed_no_signal(false)
+	_held_foot_buttons.clear()
 	if is_instance_valid(_collective):
 		_collective.value = 0.0
 	for button: Button in _vehicle_buttons:
@@ -414,11 +563,11 @@ func _state_changed(_previous: GameManager.State, current: GameManager.State) ->
 	queue_redraw()
 
 
-func _size_changed(mode: Antboy.SizeMode) -> void:
+func _guard_changed(active: bool) -> void:
 	if _vehicle != null:
 		return
-	var sizes: Array[String] = ["MICRO", "NORMAL", "GIANT"]
-	_state.text = sizes[mode]
+	_state.visible = active
+	_state.text = "GUARD"
 
 
 func _energy_changed(amount: float) -> void:

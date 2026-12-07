@@ -2,18 +2,22 @@ class_name OpenWorldChunk
 extends Node3D
 
 const TREE: PackedScene = preload("res://assets/models/world/park_tree.glb")
+const REGIONAL_TREES: String = "res://assets/models/world/regional_trees.glb"
 const GRASS: PackedScene = preload("res://assets/models/world/park_grass.glb")
 const LAMP: PackedScene = preload("res://assets/models/world/streetlamp.glb")
+const GRASS_WIND: Shader = preload("res://assets/shaders/district_grass.gdshader")
 
 @export var tree_layout: PackedVector4Array = PackedVector4Array()
 @export var grass_layout: PackedVector4Array = PackedVector4Array()
 @export var lamp_layout: PackedVector4Array = PackedVector4Array()
+@export var vegetation_profile: StringName
 
 const TREE_VARIANTS: PackedStringArray = ["TreeBroad", "TreeOak", "TreeTall"]
 
 static var _meshes: Dictionary[String, Mesh] = {}
 static var _trunk_shapes: Dictionary[int, CylinderShape3D] = {}
 static var _lamp_shape: CylinderShape3D
+static var _grass_wind_material: ShaderMaterial
 var _lenses: MultiMeshInstance3D
 var _day_lens: StandardMaterial3D
 
@@ -22,11 +26,17 @@ static func release_shared_meshes() -> void:
 	_meshes.clear()
 	_trunk_shapes.clear()
 	_lamp_shape = null
+	_grass_wind_material = null
 
 
 func _ready() -> void:
 	_batch_trees()
-	_batch("Grass", _mesh_resource(GRASS, "Grass"), grass_layout, true, 62.0, false)
+	var grass: MultiMeshInstance3D = _batch("Grass", _mesh_resource(GRASS, "Grass"), grass_layout, true, 62.0, false)
+	if grass != null and not vegetation_profile.is_empty():
+		if _grass_wind_material == null:
+			_grass_wind_material = ShaderMaterial.new()
+			_grass_wind_material.shader = GRASS_WIND
+		grass.material_override = _grass_wind_material
 	_batch("LampPoles", _mesh_resource(LAMP, "LampPole"), lamp_layout, false, 215.0, false)
 	_lenses = _batch("LampLenses", _mesh_resource(LAMP, "LampLens"), lamp_layout, false, 215.0, false)
 	if _lenses != null:
@@ -68,16 +78,28 @@ static func _mesh_resource(scene: PackedScene, target: String) -> Mesh:
 func _batch_trees() -> void:
 	if tree_layout.is_empty():
 		return
-	var buckets: Array[PackedVector4Array] = [PackedVector4Array(), PackedVector4Array(), PackedVector4Array()]
+	var variants: PackedStringArray = TREE_VARIANTS.duplicate()
+	var regional: PackedScene
+	if vegetation_profile in [&"ridge", &"forest", &"orchard", &"countryside"]:
+		regional = load(REGIONAL_TREES) as PackedScene
+		if regional != null:
+			if vegetation_profile in [&"ridge", &"forest"]:
+				variants = ["TreePine", "TreePine", "TreeBroad"]
+			else:
+				variants = ["TreeOak", "TreeBroad", "TreePalm"]
+	var buckets: Dictionary[String, PackedVector4Array] = {}
 	for item: Vector4 in tree_layout:
-		var slot: int = absi(roundi(item.x * 7.0 + item.z * 13.0)) % TREE_VARIANTS.size()
-		buckets[slot].append(item)
-	for index: int in TREE_VARIANTS.size():
-		var variant: String = TREE_VARIANTS[index]
-		var mesh: Mesh = _mesh_resource(TREE, variant)
+		var slot: int = absi(roundi(item.x * 7.0 + item.z * 13.0)) % variants.size()
+		var variant: String = variants[slot]
+		var entries: PackedVector4Array = buckets.get(variant, PackedVector4Array())
+		entries.append(item)
+		buckets[variant] = entries
+	for variant: String in buckets:
+		var source: PackedScene = regional if variant in ["TreePine", "TreePalm"] else TREE
+		var mesh: Mesh = _mesh_resource(source, variant)
 		if mesh == null:
 			mesh = _mesh_resource(TREE, "Tree")
-		_batch(variant + "s", mesh, buckets[index], true, 195.0, true)
+		_batch(variant + "s", mesh, buckets[variant], true, 195.0, true)
 
 
 func _build_prop_collision() -> void:

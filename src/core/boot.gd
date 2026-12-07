@@ -4,22 +4,22 @@ const FREE_ROAM: String = "res://src/world/open_world/open_world.tscn"
 const TRAINING: String = "res://src/world/training/training_yard.tscn"
 const BAY: String = "res://src/world/chunks/inspection_bay.tscn"
 const MODELS: Array[PackedScene] = [
-	preload("res://assets/models/antboy.glb"),
+	preload("res://assets/models/antboy_midnight.glb"),
 	preload("res://assets/models/car.glb"),
 	preload("res://assets/models/tank.glb"),
 	preload("res://assets/models/helicopter.glb"),
 ]
 const DESCRIPTIONS: Array[String] = [
-	"Athletic human tactical suit with copper armor, ant helmet, and amber compound optics.",
+	"A midnight-blue suit, copper tie, and amber compound eyes.",
 	"Low-slung bodywork with flared wheel arches and a wraparound canopy.",
 	"Sloped armor over heavy tracks and a low-profile turret.",
 	"Tandem cockpit with a swept tail and four-blade main rotor.",
 ]
 const MODEL_NAMES: Array[String] = ["Antboy", "Street Coupe", "Battle Tank", "Attack Helicopter"]
-const SUBTITLES: Array[String] = ["FIELD SUIT", "GROUND VEHICLE", "TRACKED VEHICLE", "ROTORCRAFT"]
+const SUBTITLES: Array[String] = ["MIDNIGHT SUIT", "GROUND VEHICLE", "TRACKED VEHICLE", "ROTORCRAFT"]
 const MODEL_YAWS: Array[float] = [-0.26, 0.09, 0.26, 0.33]
 const FRAMING: Array[Vector3] = [
-	Vector3(1.065, 3.45, 0.72),
+	Vector3(1.075, 3.83, 0.72),
 	Vector3(0.72, 5.90, 1.10),
 	Vector3(1.05, 8.40, 1.55),
 	Vector3(1.20, 11.20, 2.00),
@@ -59,6 +59,9 @@ var _fps_refresh: float = 1.0
 
 
 func _ready() -> void:
+	var brand: Label = _safe_content.get_node("Brand") as Label
+	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	brand.text += "   v" + version
 	_orbit_surface.gui_input.connect(_on_orbit)
 	_pause_button.pressed.connect(_toggle_pause)
 	var training: Button = %Training
@@ -79,6 +82,7 @@ func _ready() -> void:
 	GameManager.quality_changed.connect(_apply_quality)
 	GameManager.state_changed.connect(_on_state_changed)
 	WorldStreamer.chunk_load_failed.connect(_on_chunk_load_failed)
+	TravelScreen.scene_failed.connect(_on_scene_failed)
 	get_viewport().size_changed.connect(_update_safe_area)
 	for label: String in ["Low", "Medium", "High"]:
 		_quality_selector.add_item(label)
@@ -88,7 +92,7 @@ func _ready() -> void:
 		var choice: Button = _model_buttons.get_child(index) as Button
 		choice.pressed.connect(_select_model.bind(index))
 	_quality_selector.select(int(GameManager.quality))
-	_fps_selector.select(_fps_selector.get_item_index(Engine.max_fps))
+	_fps_selector.select(_fps_selector.get_item_index(GameManager.frame_rate_target))
 	_apply_quality(GameManager.quality)
 	_update_safe_area()
 	_select_model(0)
@@ -220,7 +224,7 @@ func _change_fps(index: int) -> void:
 	if _save_settings(profile):
 		GameManager.set_frame_rate_target(profile.frame_rate_target)
 	else:
-		_fps_selector.select(_fps_selector.get_item_index(Engine.max_fps))
+		_fps_selector.select(_fps_selector.get_item_index(GameManager.frame_rate_target))
 
 
 func _save_settings(profile: PlayerProfile) -> bool:
@@ -271,13 +275,13 @@ func _mock_reward_received(_request_id: int, _reward: AdManager.Reward) -> void:
 
 func _enter_training() -> void:
 	GameManager.resume_game()
-	var result: Error = get_tree().change_scene_to_file(TRAINING)
-	if result != OK:
-		_status.text = "Couldn’t open the training yard. " + error_string(result)
+	TravelScreen.load_scene(TRAINING, "Training yard")
 
 
 func _enter_free_roam() -> void:
 	GameManager.resume_game()
-	var result: Error = get_tree().change_scene_to_file(FREE_ROAM)
-	if result != OK:
-		_status.text = "Couldn’t open free roam. " + error_string(result)
+	TravelScreen.load_scene(FREE_ROAM, "Entering Downtown")
+
+
+func _on_scene_failed(path: String, error: Error) -> void:
+	_status.text = "Couldn’t open %s. %s" % [path.get_file().get_basename(), error_string(error)]

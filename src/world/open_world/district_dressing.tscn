@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/proton_scatter/src/scatter.gd" id="1"]
+[ext_resource type="Script" path="res://addons/proton_scatter/src/stack/modifier_stack.gd" id="2"]
+[ext_resource type="Script" path="res://addons/proton_scatter/src/modifiers/base_modifier.gd" id="3"]
+[ext_resource type="Script" path="res://addons/proton_scatter/src/modifiers/create_inside_random.gd" id="4"]
+[ext_resource type="Script" path="res://addons/proton_scatter/src/modifiers/randomize_transforms.gd" id="5"]
+[ext_resource type="Script" path="res://addons/proton_scatter/src/scatter_item.gd" id="6"]
+[ext_resource type="Script" path="res://addons/proton_scatter/src/scatter_shape.gd" id="7"]
+[ext_resource type="Script" path="res://addons/proton_scatter/src/shapes/box_shape.gd" id="8"]
+
+[sub_resource type="Resource" id="ScatterPoints"]
+script = ExtResource("4")
+amount = 45
+restrict_height = true
+reference_frame = 1
+
+[sub_resource type="Resource" id="ScatterRandom"]
+script = ExtResource("5")
+rotation = Vector3(0, 360, 0)
+scale = Vector3(0.55, 0.55, 0.55)
+reference_frame = 2
+
+[sub_resource type="Resource" id="Modifiers"]
+script = ExtResource("2")
+stack = Array[ExtResource("3")]([SubResource("ScatterPoints"), SubResource("ScatterRandom")])
+
+[sub_resource type="Resource" id="Patch"]
+script = ExtResource("8")
+size = Vector3(48, 0.03, 29)
+
+[node name="DistrictDressing" type="Node3D"]
+script = ExtResource("1")
+dbg_disable_thread = true
+modifier_stack = SubResource("Modifiers")
+Performance/use_chunks = true
+Performance/chunk_dimensions = Vector3(18, 5, 18)
+
+[node name="Grass" type="Node3D" parent="."]
+script = ExtResource("6")
+path = "res://assets/models/world/park_grass.glb"
+proportion = 83
+override_cast_shadow = 0
+visibility_range_end = 62.0
+visibility_range_end_margin = 9.0
+lod_generate = false
+
+[node name="Rocks" type="Node3D" parent="."]
+script = ExtResource("6")
+path = "res://src/world/open_world/field_stone.tscn"
+proportion = 17
+override_cast_shadow = 0
+visibility_range_end = 94.0
+visibility_range_end_margin = 12.0
+lod_generate = false
+
+[node name="Domain" type="Node3D" parent="."]
+script = ExtResource("7")
+shape = SubResource("Patch")

@@ -6,10 +6,7 @@ extends SceneTree
 const CLIPS: Array[String] = ["idle", "walk", "run", "attack"]
 const LOOPING: Array[String] = ["idle", "walk", "run"]
 const ASSETS: Array[String] = [
-	"res://assets/models/civilian_teal.glb",
-	"res://assets/models/civilian_brick.glb",
-	"res://assets/models/plaza_raider.glb",
-	"res://assets/models/plaza_officer.glb",
+	"res://assets/models/ant_citizen.glb",
 ]
 
 

@@ -31,6 +31,7 @@ var _edge_flags: int = 0
 var _retain_detail: bool = false
 var _retained_coordinate: Vector2i
 var _load_settle_usec: int = 0
+var _next_install_usec: int
 
 
 func _ready() -> void:
@@ -85,6 +86,21 @@ func is_detail_loaded(coordinate: Vector2i) -> bool:
 	return _chunks.has(coordinate) and _uses_path(coordinate, _chunks[coordinate].detail_scene)
 
 
+func entry_progress(coordinate: Vector2i) -> float:
+	if not is_detail_loaded(coordinate):
+		return 0.0
+	var total: int = 0
+	var ready: int = 0
+	for key: Vector2i in _wanted:
+		var offset: Vector2i = key - coordinate
+		if absi(offset.x) + absi(offset.y) > 1:
+			continue
+		total += 1
+		if _uses_path(key, _wanted[key]) or _failed.has(_wanted[key]):
+			ready += 1
+	return float(ready) / maxi(1, total)
+
+
 func has_detail_failed(coordinate: Vector2i) -> bool:
 	return not _chunks.has(coordinate) or _failed.has(_chunks[coordinate].detail_scene)
 
@@ -97,6 +113,7 @@ func clear_world() -> void:
 	for key: Vector2i in _live.keys():
 		_detach(key)
 	_container = null
+	_next_install_usec = 0
 	_has_focus = false
 	_edge_flags = 0
 	_retain_detail = false
@@ -112,7 +129,8 @@ func _process(_delta: float) -> void:
 		clear_world()
 	_poll_requests()
 	if _has_focus:
-		_install_ready()
+		if Time.get_ticks_usec() >= _next_install_usec:
+			_install_ready()
 		_start_requests()
 
 
@@ -249,6 +267,8 @@ func _install_ready() -> void:
 		_container.add_child(root)
 		root.reset_physics_interpolation()
 		chunk_attached.emit(coordinate, path == _chunks[coordinate].detail_scene)
+		if OS.has_feature("mobile") and GameManager.quality == GameManager.Quality.LOW:
+			_next_install_usec = Time.get_ticks_usec() + 22_000
 		installed += 1
 		if installed >= INSTALL_LIMIT:
 			return

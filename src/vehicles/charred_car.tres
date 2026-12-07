@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "TrafficCharred"
+albedo_color = Color(0.086, 0.072, 0.064, 1)
+roughness = 0.94
+metallic = 0.08
+metallic_specular = 0.19

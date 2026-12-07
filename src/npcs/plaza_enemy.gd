@@ -6,6 +6,7 @@ signal defeated
 enum Role { BRAWLER, SPITTER, OFFICER }
 
 @export var art: PackedScene
+@export var art_tint: Color = Color.WHITE
 
 @onready var receiver: AntboyTarget = $HitReceiver
 @onready var _readout: Label3D = $Readout
@@ -36,6 +37,13 @@ func bind_player(player: Antboy, fleet: VehicleDirector) -> void:
 func _ready() -> void:
 	_visual = art.instantiate() as Node3D
 	add_child(_visual)
+	var mesh: MeshInstance3D = _visual.find_child("CharacterMesh", true, false) as MeshInstance3D
+	if mesh != null and art_tint != Color.WHITE:
+		var material: StandardMaterial3D = mesh.get_active_material(0) as StandardMaterial3D
+		if material != null:
+			var tinted: StandardMaterial3D = material.duplicate() as StandardMaterial3D
+			tinted.albedo_color *= art_tint
+			mesh.material_override = tinted
 	for part: String in ["Leg_L", "Leg_R", "Arm_L", "Arm_R"]:
 		_limbs.append(_visual.find_child(part, true, false) as Node3D)
 	_bind_animation()

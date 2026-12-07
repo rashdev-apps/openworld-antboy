@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/npcs/plaza_enemy.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/models/plaza_raider.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/ant_citizen.glb" id="2"]
 [ext_resource type="Script" path="res://src/player/antboy_target.gd" id="3"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
@@ -25,6 +25,7 @@ collision_mask = 0
 floor_snap_length = 0.25
 script = ExtResource("1")
 art = ExtResource("2")
+art_tint = Color(1, 0.63, 0.58, 1)
 
 [node name="Body" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.92, 0)

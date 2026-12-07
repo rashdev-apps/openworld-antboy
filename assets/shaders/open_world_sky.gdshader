@@ -4,6 +4,7 @@ uniform vec3 sun_direction = vec3(0.55, 0.72, -0.42);
 uniform float daylight : hint_range(0.0, 1.0) = 1.0;
 uniform float twilight : hint_range(0.0, 1.0) = 0.0;
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.15;
+uniform bool lightweight = false;
 
 float grain(vec2 seed) {
 	return fract(sin(dot(seed, vec2(31.37, 97.19))) * 43758.54);
@@ -26,12 +27,15 @@ void sky() {
 	float toward_sun = max(dot(direction, sun_direction), 0.0);
 	edge = mix(edge, vec3(0.95, 0.44, 0.23), twilight * (0.35 + 0.6 * pow(toward_sun, 3.0)));
 	vec3 sky_color = mix(top, edge, horizon);
-	float ground_fade = smoothstep(0.0, -0.45, direction.y);
+	float ground_fade = 1.0 - smoothstep(-0.45, 0.0, direction.y);
 	vec3 ground_bounce = mix(vec3(0.14, 0.17, 0.24), vec3(0.40, 0.41, 0.39), daylight);
 	sky_color = mix(sky_color, ground_bounce, ground_fade);
 	if (!AT_CUBEMAP_PASS) {
 		vec2 cloud_uv = direction.xz / max(0.19, direction.y + 0.24);
-		float shape = cloud_shape(cloud_uv * 2.8) * 0.63 + cloud_shape(cloud_uv * 7.7) * 0.37;
+		float shape = cloud_shape(cloud_uv * 2.8);
+		if (!lightweight) {
+			shape = shape * 0.63 + cloud_shape(cloud_uv * 7.7) * 0.37;
+		}
 		float clouds = smoothstep(0.63 - cloud_cover * 0.28, 0.79 - cloud_cover * 0.19, shape);
 		clouds *= smoothstep(-0.04, 0.28, direction.y);
 		vec3 vapor = mix(vec3(0.085, 0.105, 0.16), vec3(0.75, 0.79, 0.79), daylight);

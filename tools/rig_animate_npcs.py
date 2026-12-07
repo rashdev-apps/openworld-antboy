@@ -245,6 +245,7 @@ def finish_action(armature, action, start: int, end: int,
             point.handle_right_type = "AUTO_CLAMPED"
     track = armature.animation_data.nla_tracks.new()
     track.name = action.name
+    track.mute = True
     strip = track.strips.new(action.name, start, action)
     strip.name = action.name
     strip.action_frame_start = start

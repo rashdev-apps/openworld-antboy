@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://src/vehicles/raycast_car.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/delivery_van.glb" id="2"]
+
+[node name="DeliveryVan" instance=ExtResource("1")]
+alternate_visual = ExtResource("2")
+tall_hull = 1.42
+display_name = "Delivery Van"
+mass = 1940.0
+motor_force = 16900.0
+spring_rate = 37500.0
+spring_damping = 5400.0
+top_speed = 21.0
+carry_radius = 2.22

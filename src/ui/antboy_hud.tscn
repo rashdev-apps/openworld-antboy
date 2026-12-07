@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/antboy_hud.gd" id="1"]
 [ext_resource type="Theme" path="res://src/ui/inspection_theme.tres" id="2"]
+[ext_resource type="PackedScene" path="res://src/ui/vehicle_phone.tscn" id="4"]
 [ext_resource type="FontFile" path="res://assets/fonts/BarlowCondensed-Bold.ttf" id="3"]
 
 [sub_resource type="StyleBoxFlat" id="EnergyBack"]
@@ -73,7 +74,7 @@ theme_override_constants/shadow_offset_y = 2
 [node name="State" type="Label" parent="Controls/Safe/Identity"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "NORMAL"
+text = "GUARD"
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 0.74, 0.5, 1)
 
@@ -155,6 +156,16 @@ grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
+[node name="Phone" type="Button" parent="Controls/Safe/Nav"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(86, 44)
+mouse_filter = 2
+focus_mode = 0
+text = "Phone"
+tooltip_text = "P"
+
 [node name="Bay" type="Button" parent="Controls/Safe/Nav"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -197,6 +208,53 @@ text = "Drive"
 tooltip_text = "R"
 theme_override_colors/font_color = Color(1, 0.8, 0.53, 1)
 
+[node name="Activity" type="Button" parent="Controls/Safe"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -92.0
+offset_right = 92.0
+offset_top = 110.0
+offset_bottom = 158.0
+mouse_filter = 2
+focus_mode = 0
+tooltip_text = "H"
+
+[node name="ActivityAbandon" type="Button" parent="Controls/Safe"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 101.0
+offset_right = 186.0
+offset_top = 110.0
+offset_bottom = 158.0
+mouse_filter = 2
+focus_mode = 0
+text = "Leave"
+
+[node name="ActivityText" type="Label" parent="Controls/Safe"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220.0
+offset_right = 220.0
+offset_top = 22.0
+offset_bottom = 104.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.04, 0.05, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
 [node name="Actions" type="VBoxContainer" parent="Controls/Safe"]
 layout_mode = 1
 anchor_left = 1.0
@@ -224,15 +282,6 @@ focus_mode = 0
 text = "Swarm"
 tooltip_text = "G"
 
-[node name="Blast" type="Button" parent="Controls/Safe/Actions/Powers"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(90, 52)
-mouse_filter = 2
-focus_mode = 0
-text = "Blast"
-tooltip_text = "X"
-
 [node name="Dash" type="Button" parent="Controls/Safe/Actions/Powers"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -242,14 +291,24 @@ focus_mode = 0
 text = "Dash"
 tooltip_text = "Q"
 
-[node name="Size" type="Button" parent="Controls/Safe/Actions/Powers"]
+[node name="Guard" type="Button" parent="Controls/Safe/Actions/Powers"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(90, 52)
 mouse_filter = 2
 focus_mode = 0
-text = "Size"
+text = "Guard"
 tooltip_text = "V"
+
+[node name="Run" type="Button" parent="Controls/Safe/Actions/Powers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(78, 52)
+mouse_filter = 2
+focus_mode = 0
+toggle_mode = true
+text = "Run"
+tooltip_text = "Shift"
 
 [node name="Movement" type="HBoxContainer" parent="Controls/Safe/Actions"]
 layout_mode = 2
@@ -264,15 +323,15 @@ custom_minimum_size = Vector2(108, 70)
 mouse_filter = 2
 focus_mode = 0
 text = "Grab"
-tooltip_text = "E"
+tooltip_text = "T"
 
 [node name="Melee" type="Button" parent="Controls/Safe/Actions/Movement"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(108, 70)
+custom_minimum_size = Vector2(124, 70)
 mouse_filter = 2
 focus_mode = 0
-text = "Melee"
+text = "Fight"
 tooltip_text = "F"
 
 [node name="Jump" type="Button" parent="Controls/Safe/Actions/Movement"]
@@ -468,3 +527,5 @@ theme_override_font_sizes/font_size = 54
 theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 0.9)
 theme_override_constants/shadow_offset_y = 3
 text = "PAUSED"
+
+[node name="VehiclePhone" parent="Controls" instance=ExtResource("4")]

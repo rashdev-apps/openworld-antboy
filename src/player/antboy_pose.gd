@@ -31,6 +31,7 @@ var _anim: AnimationPlayer
 var _clip: StringName = &""
 var _clip_ready: bool = false
 var _prev_attack: float = 0.0
+var _talking: bool = false
 
 const LOOPING_CLIPS: Array[StringName] = [&"idle", &"walk", &"run", &"climb", &"carry"]
 const REQUIRED_CLIPS: Array[StringName] = [&"idle", &"walk", &"run", &"jump", &"attack"]
@@ -105,19 +106,20 @@ func _build_physical_bones() -> void:
 
 func animate_pose(
 	velocity: Vector3, up: Vector3, size: float, climbing: bool, grounded: bool,
-	attack: float, holding: bool, delta: float
+	attack: float, holding: bool, delta: float,
+	attack_clip: StringName, attack_duration: float, dashing: bool, guarding: bool
 ) -> void:
 	if _skeleton == null or ragdoll_active:
 		return
 	if _clip_ready:
-		_drive_clips(velocity, up, size, climbing, grounded, attack, holding, delta)
+		_drive_clips(velocity, up, size, climbing, grounded, attack, holding, attack_clip, attack_duration, dashing, guarding)
 		return
 	_animate_procedural(velocity, up, size, climbing, grounded, attack, holding, delta)
 
 
 func _drive_clips(
 	velocity: Vector3, up: Vector3, size: float, climbing: bool, grounded: bool,
-	attack: float, holding: bool, _delta: float
+	attack: float, holding: bool, attack_clip: StringName, attack_duration: float, dashing: bool, guarding: bool
 ) -> void:
 	if not is_instance_valid(_anim):
 		return
@@ -127,39 +129,59 @@ func _drive_clips(
 	var wanted: StringName = &"idle"
 	if climbing or on_wall:
 		wanted = &"climb"
+	elif dashing and _anim.has_animation(&"dash"):
+		wanted = &"dash"
+	elif attack_duration > 0.0:
+		wanted = attack_clip if _anim.has_animation(attack_clip) else &"attack"
+	elif guarding and grounded and _anim.has_animation(&"guard"):
+		wanted = &"guard"
 	elif not grounded:
-		wanted = &"jump"
-	elif attack > 0.035:
-		wanted = &"attack"
+		wanted = &"fall" if velocity.dot(up) < -0.7 and _anim.has_animation(&"fall") else &"jump"
 	elif holding:
 		wanted = &"carry"
-	elif scaled_speed > 5.2:
+	elif scaled_speed > (4.8 if _clip == &"run" else 5.2):
 		wanted = &"run"
 	elif scaled_speed > 0.22:
 		wanted = &"walk"
 
 	if wanted != _clip:
-		_play_clip(wanted, 0.06 if wanted == &"attack" else 0.16)
-	elif wanted == &"attack" and attack > _prev_attack + 0.15:
+		var gait_switch: bool = _clip in [&"walk", &"run"] and wanted in [&"walk", &"run"]
+		var phase: float = _anim.current_animation_position / maxf(_anim.current_animation_length, 0.01) if gait_switch else 0.0
+		_play_clip(wanted, 0.04 if attack_duration > 0.0 or dashing else 0.12)
+		if gait_switch:
+			_anim.seek(phase * _anim.get_animation(wanted).length)
+	elif wanted == attack_clip and attack > _prev_attack + 0.15:
 		_anim.stop()
-		_anim.play(&"attack", 0.04)
+		_anim.play(wanted, 0.04)
 	_prev_attack = attack
 
 	match wanted:
 		&"walk":
-			_anim.speed_scale = clampf(scaled_speed / 2.85, 0.65, 1.50)
+			_anim.speed_scale = clampf(speed / (maxf(size, 0.18) * 2.20), 0.12, 1.9)
 		&"run":
-			_anim.speed_scale = clampf(scaled_speed / 5.80, 0.75, 1.40)
+			_anim.speed_scale = clampf(speed / (maxf(size, 0.18) * 4.85), 0.68, 1.55)
 		&"climb":
 			_anim.speed_scale = clampf(0.8 + scaled_speed * 0.06, 0.6, 1.4)
 		_:
-			_anim.speed_scale = 1.0
+			_anim.speed_scale = _anim.get_animation(wanted).length / attack_duration if attack_duration > 0.0 and wanted in [attack_clip, &"attack"] else 1.0
 
 
 func _play_clip(clip: StringName, blend: float) -> void:
 	_clip = clip
 	_anim.speed_scale = 1.0
 	_anim.play(clip, blend)
+
+
+func set_talking(active: bool) -> void:
+	if not is_instance_valid(_anim) or active == _talking:
+		return
+	_talking = active
+	_anim.process_mode = Node.PROCESS_MODE_ALWAYS if active else Node.PROCESS_MODE_INHERIT
+	if active and _anim.has_animation(&"talk"):
+		_anim.get_animation(&"talk").loop_mode = Animation.LOOP_LINEAR
+		_play_clip(&"talk", 0.16)
+	elif not active:
+		_play_clip(&"idle", 0.16)
 
 
 func _animate_procedural(

@@ -12,6 +12,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_models import PALETTE, material  # noqa: E402
+import build_outer_districts as districts  # noqa: E402
 
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = PROJECT / "assets" / "models" / "world"
@@ -21,7 +22,12 @@ WORLD = PROJECT / "src" / "world" / "open_world"
 CELL_SIZE = 256
 FIRST = -2
 LAST = 2
-MAP_PIXELS = 1280
+GENERATION = districts.settings(WORLD)
+WEST = FIRST - int(GENERATION["westward_columns"])
+NORTH = FIRST - int(GENERATION["boundary_rows"])
+SOUTH = LAST + int(GENERATION["boundary_rows"])
+MAP_WIDTH = (LAST - WEST + 1) * CELL_SIZE
+MAP_HEIGHT = (SOUTH - NORTH + 1) * CELL_SIZE
 
 PALETTE.update({
     "Road": ("2E3640", 0.02, 0.86), "Sidewalk": ("B4A997", 0.0, 0.88),
@@ -47,6 +53,7 @@ PALETTE.update({
     "WindowWarm": ("FFC46E", 0.0, 0.30), "WindowCool": ("9FD4E0", 0.10, 0.26),
     "BenchWood": ("8A6348", 0.0, 0.78), "TreeBark": ("6E4932", 0.0, 0.88), "SignGreen": ("2E6B55", 0.05, 0.55),
 })
+PALETTE.update(districts.PALETTE)
 ZONE_ROWS = (
     ("park", "airbase", "airbase", "airbase", "airbase"),
     ("park", "city", "city", "city", "airbase"),
@@ -55,12 +62,16 @@ ZONE_ROWS = (
     ("park", "park", "park", "docks", "docks"),
 )
 GROUND_COLORS = {"city": "777E7B", "airbase": "71786F", "park": "526A58", "docks": "707873"}
+GROUND_COLORS.update({zone: values[1] for zone, values in districts.REGIONS.items()})
 LANDMARKS = (
     ("station", "city", "Civic Plaza", "Downtown", (153, 0.15, 161), (115, -74), "E7BC81"),
     ("airfield", "airbase", "Airfield Gate", "Military Airbase", (128, 0, -359), (227, -410), "DAD09A"),
     ("park_gate", "park", "Garden Gate", "Backyard & Park", (-128, 0, 408), (-299, 295), "B0D69A"),
     ("freight", "docks", "Freight Quay", "Industrial Docks", (640, 0, 408), (555, 282), "94CFDD"),
     ("nest", "colony", "Main Chamber", "Ant Colony", (25, -10, 334), (48, 364), "E6B282"),
+    ("lookout", "ridge", "Ridge Trailhead", "Pine Ridge", (-895, 0, -104), (-1102, -191), "BBD69A"),
+    ("orchard_gate", "orchard", "Orchard Gate", "West Orchard", (-900, 0, 411), (-1110, 335), "AADA9E"),
+    ("market_stop", "market", "West Market Stop", "West Market", (-638, 0, 154), (-771, 73), "F2BC82"),
 )
 NAV_ROWS = {(-1, 1): (153, 207), (0, 1): (53, 109)}
 
@@ -76,6 +87,8 @@ class Block:
     far: bool = True
     map_footprint: bool = False
     occluder: bool = False
+    yaw: float = 0.0
+    render: bool = True
 
 
 @dataclass
@@ -89,25 +102,35 @@ class Cell:
     trees: list = field(default_factory=list)
     lamps: list = field(default_factory=list)
     floor: list = field(default_factory=list)
+    routes: list = field(default_factory=list)
+    shortcuts: list = field(default_factory=list)
+    signs: list = field(default_factory=list)
+    disks: list = field(default_factory=list)
+    slopes: list = field(default_factory=list)
+    roundabout: bool = False
 
     @property
     def name(self):
-        return f"sector_{self.x + 2}_{self.z + 2}"
+        return f"sector_{self.x + 2}_{self.z + 2}".replace("-", "n")
 
     def box(self, x, y, z, w, h, d, mat, **settings):
         self.blocks.append(Block((x, y, z), (w, h, d), mat, **settings))
 
-    def ground_patch(self, x0, z0, x1, z1, mat, depth=0.8):
+    def ground_patch(self, x0, z0, x1, z1, mat, depth=0.8, top=0.0):
         if x1 <= x0 or z1 <= z0:
             return
-        dimensions = ((x0 + x1) * 0.5, -depth * 0.5, (z0 + z1) * 0.5, x1 - x0, depth, z1 - z0)
+        dimensions = ((x0 + x1) * 0.5, top - depth * 0.5, (z0 + z1) * 0.5, x1 - x0, depth, z1 - z0)
         self.box(*dimensions, mat)
         self.floor.append(dimensions)
 
 
 def floor_plan(cell):
     limit = 223 if cell.x == LAST and cell.zone == "docks" else CELL_SIZE
-    mat = {"city": "ConcreteWarm", "park": "Marsh", "airbase": "Sand", "docks": "ConcreteWarm"}[cell.zone]
+    core_materials = {"city": "ConcreteWarm", "park": "Marsh", "airbase": "Sand", "docks": "ConcreteWarm"}
+    mat = core_materials.get(cell.zone) or districts.REGIONS[cell.zone][0]
+    if cell.x == WEST:
+        districts.canal_floor(cell, mat)
+        return
     hole = NAV_ROWS.get((cell.x, cell.z))
     if hole:
         west, east = hole
@@ -123,15 +146,22 @@ def floor_plan(cell):
 
 
 def roads(cell):
-    width = 14
+    outer = cell.zone in districts.REGIONS
+    width = GENERATION["road_width"] if outer else 14
+    edge = width * .5
     end = 223 if cell.x == LAST and cell.zone == "docks" else 256
+    if cell.roundabout:
+        cell.disks.extend(((128, .068, 128, 18.0, .018, "Road"), (128, .088, 128, 10.5, .065, "Curb"),
+                           (128, .132, 128, 9.9, .045, "Grass")))
+        cell.box(128, .35, 128, 13.8, .7, 13.8, "Marsh", solid=True, far=False)
+        cell.trees.append((128, .68, 128, 1.45))
     cell.box(128, 0.008, 128, width, 0.015, 256, "Road")
     cell.box(end * 0.5, 0.014, 128, end, 0.014, width, "Road")
     for side in (-1, 1):
-        cell.box(128 + side * 8.3, 0.028, 128, 2.3, 0.045, 256, "Sidewalk")
-        cell.box(end * 0.5, 0.039, 128 + side * 8.3, end, 0.038, 2.3, "Sidewalk")
+        cell.box(128 + side * (edge + 1.3), 0.028, 128, 2.3, 0.045, 256, "Sidewalk")
+        cell.box(end * 0.5, 0.039, 128 + side * (edge + 1.3), end, 0.038, 2.3, "Sidewalk")
     for at in range(12, 250, 15):
-        if abs(at - 128) > 13:
+        if abs(at - 128) > (22 if cell.roundabout else 13):
             cell.box(128, 0.026, at, 0.13, 0.01, 6, "Paint", far=False)
             if at < end - 2:
                 cell.box(at, 0.027, 128, 6, 0.01, 0.13, "Paint", far=False)
@@ -143,10 +173,11 @@ def roads(cell):
         cell.box(97.5, 0.014, 224, 61, 0.014, 7.5, "Road")
     # Raised kerbs and a dark gutter line frame every carriageway.
     for side in (-1, 1):
-        cell.box(128 + side * 7.02, 0.070, 128, 0.18, 0.13, end, "Curb", far=False)
-        cell.box(128, 0.070, 128 + side * 7.02, end, 0.13, 0.18, "Curb", far=False)
-        cell.box(128 + side * 6.74, 0.023, 128, 0.32, 0.014, end, "Gutter", far=False)
-        cell.box(128, 0.023, 128 + side * 6.74, end, 0.014, 0.32, "Gutter", far=False)
+        if not cell.roundabout:
+            cell.box(128 + side * (edge + .02), 0.070, 128, 0.18, 0.13, end, "Curb", far=False)
+            cell.box(128, 0.070, 128 + side * (edge + .02), end, 0.13, 0.18, "Curb", far=False)
+        cell.box(128 + side * (edge - .26), 0.023, 128, 0.32, 0.014, end, "Gutter", far=False)
+        cell.box(128, 0.023, 128 + side * (edge - .26), end, 0.014, 0.32, "Gutter", far=False)
     # Zebra crossings and stop bars at the central junction.
     for cross_z in (122.6, 133.4):
         for i in range(8):
@@ -281,6 +312,10 @@ def furnish(cell, rng):
         for x, z in ((43, 45), (91, 45), (176, 45), (223, 45)):
             if rng.random() < 0.65:
                 cell.box(x + 16, 0.60, z + 14, 2.20, 1.20, 1.60, "CargoGreen", far=False, solid=True)
+    if cell.zone in ("market", "residential", "industrial"):
+        bus_shelter(cell, 115.4, 138)
+        bench(cell, 143.8, 138)
+        litter_bin(cell, 145.5, 138)
 
 
 def skyline_tower(cell, x, z, w, h, d, skin, generation):
@@ -305,7 +340,20 @@ def skyline_tower(cell, x, z, w, h, d, skin, generation):
         cell.box(x, level, z, w + 0.62, 0.26, d + 0.62, "Mullion", far=False)
     # Parapet.
     cell.box(x, h + 0.92, z, w + 0.5, 0.84, d + 0.5, "Stone", far=False)
-    step = 4.8 + generation.uniform(0.0, 1.3)
+    style = (round(x) + round(z)) % 3
+    if style == 0:
+        # Copper fins on art-deco corner buildings.
+        for side in (-1, 1):
+            for strip in (-.36, 0.0, .36):
+                cell.box(x + w * strip, h*.51, z + side*(d*.5 + .12),
+                         .41, h*.86, .37, "CopperRust", far=False)
+    elif style == 1:
+        # A recessed glass crown gives offices a different silhouette at a distance.
+        cell.box(x, h+1.5, z, w*.73, 2.2, d*.66, "GlazedTeal")
+    else:
+        for height in (h*.38, h*.69):
+            cell.box(x, height, z, w+.4, .31, d+.4, "ConcreteWarm", far=False)
+    step = 5.2 + generation.uniform(0.0, 1.3)
     for floor in range(1, int(h / step)):
         y = floor * step - 0.65
         if y + 2 > h:
@@ -313,8 +361,9 @@ def skyline_tower(cell, x, z, w, h, d, skin, generation):
         for side in (-1, 1):
             cell.box(x, y - 1.13, z + side * (d / 2 + .08), w * .9, .22, .34, "Mullion", far=False)
             cell.box(x + side * (w / 2 + .08), y - 1.13, z, .34, .22, d * .87, "Mullion", far=False)
-            for bay in range(5):
-                lateral = (bay - 2) * .174
+            bays = 3 if style == 1 else 5
+            for bay in range(bays):
+                lateral = (bay - (bays-1)*.5) * (.275 if style == 1 else .174)
                 pattern = (floor * 7 + bay * 3 + side + round(x)) % 11
                 if pattern == 1:
                     tint = "WindowWarm"
@@ -324,8 +373,8 @@ def skyline_tower(cell, x, z, w, h, d, skin, generation):
                     tint = "GlazedTeal"
                 else:
                     tint = "GlassFront"
-                cell.box(x + w * lateral, y, z + side * (d / 2 + .022), w * .153, 2.33, .096, tint, far=False)
-                cell.box(x + side * (w / 2 + .022), y, z + d * lateral, .096, 2.33, d * .149, tint, far=False)
+                cell.box(x + w * lateral, y, z + side * (d / 2 + .022), w * (.239 if style == 1 else .153), 2.33, .096, tint, far=False)
+                cell.box(x + side * (w / 2 + .022), y, z + d * lateral, .096, 2.33, d * (.234 if style == 1 else .149), tint, far=False)
         # Balcony every fourth floor with a slim guard rail.
         if floor % 4 == 2:
             for side in (-1, 1):
@@ -560,11 +609,17 @@ def colony(cell):
 
 
 def build_cell(x, z):
-    cell = Cell(x, z, ZONE_ROWS[z - FIRST][x - FIRST])
-    rng = random.Random(2719 + (x + 2) * 71 + (z + 2) * 587)
+    old_sector = FIRST <= x <= LAST and FIRST <= z <= LAST
+    zone = ZONE_ROWS[z - FIRST][x - FIRST] if old_sector else districts.region_at(x, z, GENERATION["outer_region_count"])
+    cell = Cell(x, z, zone)
+    cell.roundabout = (x, z) == (WEST, 2)
+    rng = random.Random((2719 if old_sector else GENERATION["seed"]) + (x + 2) * 71 + (z + 2) * 587)
     floor_plan(cell)
     roads(cell)
-    {"city": downtown, "park": park, "airbase": airbase, "docks": docks}[cell.zone](cell, rng)
+    if old_sector:
+        {"city": downtown, "park": park, "airbase": airbase, "docks": docks}[cell.zone](cell, rng)
+    else:
+        districts.build_district(cell, rng, GENERATION, canal=x == WEST, beside_canal=x == WEST + 1)
     furnish(cell, rng)
     if (x, z) in NAV_ROWS:
         colony(cell)
@@ -590,6 +645,10 @@ class Geometry:
         corners = [(-w, -h, -d), (w, -h, -d), (w, h, -d), (-w, h, -d),
                    (-w, -h, d), (w, -h, d), (w, h, d), (-w, h, d)]
         vertices = [(x + px * c - py * s, y + px * s + py * c, z + pz) for px, py, pz in corners]
+        if block.yaw:
+            c, s = math.cos(block.yaw), math.sin(block.yaw)
+            vertices = [(x + (px - x) * c + (pz - z) * s, py, z - (px - x) * s + (pz - z) * c)
+                        for px, py, pz in vertices]
         faces = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4),
                  (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)]
         self.add(vertices, faces, block.mat)
@@ -609,6 +668,17 @@ class Geometry:
         vertices = [(x - w / 2, y, z - d / 2), (x + w / 2, y, z - d / 2), (x, y + h, z - d / 2),
                     (x - w / 2, y, z + d / 2), (x + w / 2, y, z + d / 2), (x, y + h, z + d / 2)]
         self.add(vertices, [(2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (0, 3, 5, 2)], mat)
+
+    def hillside(self, low, high, z, half_depth, height, mat):
+        # Close the volume beneath the driveable ramp.
+        a, b = min(low, high), max(low, high)
+        left, right = (0.04, height) if low < high else (height, 0.04)
+        vertices = [(a, -.06, z - half_depth), (b, -.06, z - half_depth),
+                    (b, right, z - half_depth), (a, left, z - half_depth),
+                    (a, -.06, z + half_depth), (b, -.06, z + half_depth),
+                    (b, right, z + half_depth), (a, left, z + half_depth)]
+        self.add(vertices, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4),
+                            (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)], mat)
 
     def conical(self, x, y, z, radius, height, tip, count, mat):
         corners = [(x + math.cos(math.tau * i / count) * ring, y + offset,
@@ -691,16 +761,49 @@ class Geometry:
             faces.append((bot_idx, 1 + 2 * sides + k, 1 + 2 * sides + nxt))
         self.add(verts, faces, mat)
 
-    def make_mesh(self, name):
+    def make_mesh(self, name, batch_palette=False):
         if not self.faces:
             return
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(self.vertices, [], self.faces)
-        slots = list(dict.fromkeys(self.face_mats))
-        for key in slots:
-            mesh.materials.append(material(key))
-        for polygon, key in zip(mesh.polygons, self.face_mats):
-            polygon.material_index = slots.index(key)
+        if batch_palette:
+            colors = mesh.color_attributes.new(name="FacadeColor", type="BYTE_COLOR", domain="CORNER")
+            shader_slots = {}
+            for polygon, key in zip(mesh.polygons, self.face_mats):
+                source = material(key)
+                shader = source.node_tree.nodes.get("Principled BSDF")
+                _, _, roughness = PALETTE[key]
+                if shader.inputs["Emission Strength"].default_value > 0 or key in ("Water", "WaterEdge", "WindowWarm", "WindowCool"):
+                    slot = key
+                else:
+                    slot = "FacadePaint" if roughness >= .57 else ("FacadeGlass" if roughness < .37 else "FacadeMetal")
+                if slot not in shader_slots:
+                    shader_slots[slot] = len(mesh.materials)
+                    if slot == key:
+                        mesh.materials.append(source)
+                    else:
+                        batch = bpy.data.materials.get(slot)
+                        if batch is None:
+                            batch = bpy.data.materials.new(slot)
+                            batch.use_nodes = True
+                            target = batch.node_tree.nodes.get("Principled BSDF")
+                            target.inputs["Base Color"].default_value = (1, 1, 1, 1)
+                            target.inputs["Roughness"].default_value = {"FacadePaint": .80, "FacadeGlass": .30, "FacadeMetal": .48}[slot]
+                            target.inputs["Metallic"].default_value = 0.0 if slot == "FacadePaint" else .20
+                            attribute = batch.node_tree.nodes.new("ShaderNodeVertexColor")
+                            attribute.layer_name = "FacadeColor"
+                            batch.node_tree.links.new(attribute.outputs["Color"], target.inputs["Base Color"])
+                        mesh.materials.append(batch)
+                polygon.material_index = shader_slots[slot]
+                tint = source.diffuse_color if slot != key else (1, 1, 1, 1)
+                for corner in polygon.loop_indices:
+                    colors.data[corner].color = tint
+        else:
+            slots = list(dict.fromkeys(self.face_mats))
+            for key in slots:
+                mesh.materials.append(material(key))
+            for polygon, key in zip(mesh.polygons, self.face_mats):
+                polygon.material_index = slots.index(key)
         mesh.update()
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(obj)
@@ -719,15 +822,18 @@ def render_sector(cell, proxy):
     clear_blender()
     model = Geometry()
     for block in cell.blocks:
-        if not proxy or block.far:
+        if block.render and (not proxy or block.far):
             if block.mat in ("GlassFront", "GlassGold", "GlazedTeal") and min(block.size[0], block.size[2]) <= .11:
                 model.facade_glass(block)
             else:
                 model.add_box(block)
-    if not proxy:
-        for roof in cell.roofs:
-            model.gabled_roof(*roof)
-    model.make_mesh("ProxyGeometry" if proxy else "DetailedGeometry")
+    for roof in cell.roofs:
+        model.gabled_roof(*roof)
+    for slope in cell.slopes:
+        model.hillside(*slope)
+    for x, y, z, radius, height, mat in cell.disks:
+        model.conical(x, y, z, radius, height, radius, 32, mat)
+    model.make_mesh("ProxyGeometry" if proxy else "DetailedGeometry", batch_palette=True)
     write_glb(cell.name + ("_proxy" if proxy else ""))
 
 
@@ -834,6 +940,31 @@ def render_props():
     write_glb("travel_pad")
 
 
+def render_regional_vegetation():
+    clear_blender()
+    pine = Geometry()
+    pine.branch((0, 0, 0), (0, 6.7, 0), .26, .052, 7, "TreeBark")
+    for y, r, h, shade in ((2.55, 1.53, 2.15, "FoliageDeep"), (3.65, 1.31, 2.14, "FoliageMid"),
+                            (4.66, 1.01, 2.05, "FoliageDeep"), (5.67, .67, 1.68, "FoliageMid")):
+        pine.conical(0, y, 0, r, h, .03, 8, shade)
+    pine.make_mesh("TreePine")
+    palm = Geometry()
+    palm.branch((0, 0, 0), (.13, 2.72, .04), .24, .19, 7, "TreeBark")
+    palm.branch((.13, 2.72, .04), (.45, 5.22, .16), .19, .1, 7, "Wood")
+    for index in range(7):
+        angle = math.tau * index / 7
+        dx, dz = math.cos(angle), math.sin(angle)
+        cx, cz = .45, .16
+        verts = [(cx, 5.20, cz), (cx + dx * .99 - dz * .37, 5.64, cz + dz * .99 + dx * .37),
+                 (cx + dx * 2.25, 4.7, cz + dz * 2.25),
+                 (cx + dx * .99 + dz * .37, 5.64, cz + dz * .99 - dx * .37),
+                 (cx + dx * 1.10, 5.83, cz + dz * 1.10)]
+        palm.add(verts, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)],
+                 "FoliageLight" if index % 3 == 0 else "FoliageMid")
+    palm.make_mesh("TreePalm")
+    write_glb("regional_trees")
+
+
 def vector(values):
     return "Vector3(" + ", ".join(f"{value:.5f}" for value in values) + ")"
 
@@ -859,22 +990,41 @@ def write_sector(cell, proxy):
         root += '\ntree_layout = ' + packed(flatten(cell.trees), "Vector4")
         root += '\ngrass_layout = ' + packed(flatten(cell.grass), "Vector4")
         root += '\nlamp_layout = ' + packed(flatten(cell.lamps), "Vector4")
+        if cell.zone in districts.REGIONS:
+            root += f'\nvegetation_profile = &"{cell.zone}"'
+        for index, (x, y, z, front, title) in enumerate(cell.signs):
+            nodes.append(f'[node name="ShopSign{index}" type="Label3D" parent="."]\n'
+                         f'position = {vector((x, y, z))}\nrotation = Vector3(0, {0 if front > 0 else math.pi}, 0)\n'
+                         f'text = "{title}"\nfont_size = 44\npixel_size = 0.011\noutline_size = 8\n'
+                         'modulate = Color(0.98, 0.92, 0.7, 1)\nvisibility_range_end = 58.0')
         nodes.append('[node name="Collision" type="Node3D" parent="."]')
+        batched = True
+        if batched:
+            nodes.extend((
+                '[node name="GroundProps" type="StaticBody3D" parent="Collision"]\ncollision_mask = 0',
+                '[node name="Climbable" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]\ncollision_mask = 0',
+            ))
         for index, box in enumerate(box for box in cell.blocks if box.solid):
             shape = f'C{index}'
             resources.append(f'[sub_resource type="BoxShape3D" id="{shape}"]\nsize = {vector(box.size)}')
             group = ' groups=["climb_surface"]' if box.climb else ''
             path = f'Collision/{shape}'
-            nodes.append(f'[node name="{shape}" type="StaticBody3D" parent="Collision"{group}]\n'
-                         f'position = {vector(box.center)}\n'
-                         f'rotation = {vector((0, 0, box.angle))}\ncollision_mask = 0')
-            nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{path}"]\nshape = SubResource("{shape}")')
+            transform_lines = f'position = {vector(box.center)}\nrotation = {vector((0, box.yaw, box.angle))}'
+            if batched:
+                path = "Collision/" + ("Climbable" if box.climb else "GroundProps")
+                nodes.append(f'[node name="{shape}" type="CollisionShape3D" parent="{path}"]\n'
+                             f'{transform_lines}\nshape = SubResource("{shape}")')
+            else:
+                nodes.append(f'[node name="{shape}" type="StaticBody3D" parent="Collision"{group}]\n'
+                             f'{transform_lines}\ncollision_mask = 0')
+                nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{path}"]\nshape = SubResource("{shape}")')
             if box.occluder:
                 occluder = f'O{index}'
                 resources.append(f'[sub_resource type="BoxOccluder3D" id="{occluder}"]\nsize = '
                                  + vector(tuple(value * 0.96 for value in box.size)))
                 nodes.append(f'[node name="{occluder}" type="OccluderInstance3D" parent="{path}"]\n'
-                             f'occluder = SubResource("{occluder}")')
+                             + (transform_lines + '\n' if batched else '')
+                             + f'occluder = SubResource("{occluder}")')
         if (cell.x, cell.z) in NAV_ROWS:
             for i, at in enumerate((215, 234, 251) if cell.x == -1 else (8, 26, 46)):
                 nodes.append(f'[node name="ColonyLight{i}" type="OmniLight3D" parent="."]\n'
@@ -905,22 +1055,42 @@ def write_sector(cell, proxy):
 
 def write_foundation(cells):
     resources, nodes = [], []
+    strips = {}
     for cell in cells:
-        for i, (x, y, z, w, h, d) in enumerate(cell.floor):
-            name = f'{cell.name}_{i}'
-            resources.append(f'[sub_resource type="BoxShape3D" id="{name}"]\nsize = {vector((w, h, d))}')
-            at = (cell.x * CELL_SIZE + x, y, cell.z * CELL_SIZE + z)
+        for x, y, z, w, h, d in cell.floor:
+            left = cell.x * CELL_SIZE + x - w * .5
+            strips.setdefault((y, cell.z * CELL_SIZE + z, h, d), []).append((left, left + w))
+    def join_spans(spans):
+        merged = []
+        for low, high in sorted(spans):
+            if merged and abs(merged[-1][1] - low) < 0.0001:
+                merged[-1] = (merged[-1][0], high)
+            else:
+                merged.append((low, high))
+        return merged
+
+    columns = {}
+    for (y, z, h, d), spans in strips.items():
+        for left, right in join_spans(spans):
+            columns.setdefault(((left + right) * .5, y, right - left, h), []).append((z - d * .5, z + d * .5))
+    index = 0
+    for (x, y, w, h), spans in columns.items():
+        for near, far in join_spans(spans):
+            name = f"Ground{index}"
+            index += 1
+            resources.append(f'[sub_resource type="BoxShape3D" id="{name}"]\nsize = {vector((w, h, far - near))}')
             nodes.append(f'[node name="{name}" type="CollisionShape3D" parent="."]\n'
-                         f'position = {vector(at)}\nshape = SubResource("{name}")')
-    lower = FIRST * CELL_SIZE
+                         f'position = {vector((x, y, (near + far) * .5))}\nshape = SubResource("{name}")')
+    lower = WEST * CELL_SIZE
     upper = (LAST + 1) * CELL_SIZE
+    north, south = NORTH * CELL_SIZE, (SOUTH + 1) * CELL_SIZE
     middle = (lower + upper) * 0.5
     length = upper - lower
     for name, center, shape in (
-        ("North", (middle, 5, lower - 0.75), (length + 2, 25, 1.5)),
-        ("South", (middle, 5, upper + 0.75), (length + 2, 25, 1.5)),
-        ("West", (lower - 0.75, 5, middle), (1.5, 25, length + 2)),
-        ("East", (upper + 0.75, 5, middle), (1.5, 25, length + 2)),
+        ("North", (middle, 5, north - 0.75), (length + 2, 25, 1.5)),
+        ("South", (middle, 5, south + 0.75), (length + 2, 25, 1.5)),
+        ("West", (lower - 0.75, 5, (north + south) * .5), (1.5, 25, south - north + 2)),
+        ("East", (upper + 0.75, 5, (north + south) * .5), (1.5, 25, south - north + 2)),
     ):
         resources.append(f'[sub_resource type="BoxShape3D" id="{name}"]\nsize = {vector(shape)}')
         nodes.append(f'[node name="{name}" type="CollisionShape3D" parent="."]\n'
@@ -954,10 +1124,22 @@ def road_network(cells):
         hole = NAV_ROWS.get((cell.x, cell.z))
         if hole:
             zs.insert(1, 78)
-        add_path([(ox + x, 0, oz + 128) for x in xs])
-        add_path([(ox + 128, 0, oz + z) for z in zs])
+        if cell.routes:
+            zs = sorted(set(zs + [path[1][1] for path in cell.routes]))
+        if cell.roundabout:
+            ring = districts.roundabout_ring()
+            add_path([(ox + x, 0, oz + z) for x, z in (*ring, ring[0])])
+            add_path([(ox + value, 0, oz + 128) for value in (0, 114)])
+            add_path([(ox + value, 0, oz + 128) for value in (142, right)])
+            add_path([(ox + 128, 0, oz + value) for value in zs if value < 128] + [(ox + 128, 0, oz + 114)])
+            add_path([(ox + 128, 0, oz + 142)] + [(ox + 128, 0, oz + value) for value in zs if value > 128])
+        else:
+            add_path([(ox + x, 0, oz + 128) for x in xs])
+            add_path([(ox + 128, 0, oz + z) for z in zs])
         if cell.zone == "city":
             add_path([(ox + 67, 0, oz + 128), (ox + 67, 0, oz + 224), (ox + 128, 0, oz + 224)])
+        for path in cell.routes:
+            add_path([(ox + x, 0, oz + z) for x, z in path])
         if hole:
             a, b = hole
             west = cell.x == -1
@@ -975,9 +1157,9 @@ def road_network(cells):
 
 
 class Raster:
-    def __init__(self, pixels=MAP_PIXELS):
-        self.width = pixels
-        self.pixels = bytearray(pixels * pixels * 3)
+    def __init__(self):
+        self.width, self.height = MAP_WIDTH, MAP_HEIGHT
+        self.pixels = bytearray(self.width * self.height * 3)
 
     @staticmethod
     def channels(hex_color):
@@ -987,7 +1169,7 @@ class Raster:
         left = max(0, round(x))
         top = max(0, round(z))
         right = min(self.width, round(x + w))
-        bottom = min(self.width, round(z + d))
+        bottom = min(self.height, round(z + d))
         if right <= left or bottom <= top:
             return
         line = bytes(self.channels(hex_color)) * (right - left)
@@ -999,18 +1181,18 @@ class Raster:
         def chunk(key, data):
             return struct.pack(">I", len(data)) + key + data + struct.pack(">I", zlib.crc32(key + data))
         size = self.width
-        scanlines = bytes().join(b"\0" + self.pixels[3 * size * row:3 * size * (row + 1)] for row in range(size))
-        header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
+        scanlines = bytes().join(b"\0" + self.pixels[3 * size * row:3 * size * (row + 1)] for row in range(self.height))
+        header = struct.pack(">IIBBBBB", size, self.height, 8, 2, 0, 0, 0)
         path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) +
                          chunk(b"IDAT", zlib.compress(scanlines, 9)) + chunk(b"IEND", b""))
 
 
 def paint_atlases(cells):
     surface, below = Raster(), Raster()
-    below.block(0, 0, MAP_PIXELS, MAP_PIXELS, "203039")
+    below.block(0, 0, MAP_WIDTH, MAP_HEIGHT, "203039")
     for cell in cells:
-        x = (cell.x - FIRST) * CELL_SIZE
-        z = (cell.z - FIRST) * CELL_SIZE
+        x = (cell.x - WEST) * CELL_SIZE
+        z = (cell.z - NORTH) * CELL_SIZE
         surface.block(x, z, 256, 256, GROUND_COLORS[cell.zone])
         below.block(x, z, 256, 1, "34464D")
         below.block(x, z, 1, 256, "34464D")
@@ -1020,12 +1202,19 @@ def paint_atlases(cells):
             color = ""
             if box.map_footprint:
                 color = "ADAF9E" if cell.zone != "docks" else "B3A292"
-            elif box.mat in ("Road", "Water"):
-                color = "B8B49E" if box.mat == "Road" else "446876"
+            elif box.mat in ("Road", "Water", "GravelTrack") and (by >= 0 or box.mat == "Water"):
+                color = {"Road": "B8B49E", "Water": "446876", "GravelTrack": "9B9479"}[box.mat]
+                if box.yaw and abs(box.yaw) > .001:
+                    continue
             if color:
                 surface.block(x + bx - w / 2, z + bz - d / 2, w, d, color)
         for tx, _, tz, _ in cell.trees:
             surface.block(x + tx - 1, z + tz - 1, 3, 3, "344F43")
+        if cell.roundabout:
+            for color, radius in (("B8B49E", 18), ("70815E", 10)):
+                for dz in range(-radius, radius + 1):
+                    dx = int(math.sqrt(radius * radius - dz * dz))
+                    surface.block(x + 128 - dx, z + 128 + dz, dx * 2 + 1, 1, color)
         if (cell.x, cell.z) in NAV_ROWS:
             a, b = NAV_ROWS[(cell.x, cell.z)]
             lo, hi = (a, 256) if cell.x == -1 else (0, b)
@@ -1052,13 +1241,24 @@ def write_layout(cells):
         '[ext_resource type="Script" path="res://src/world/open_world/world_landmark.gd" id="3"]',
         '[ext_resource type="Texture2D" path="res://assets/maps/antboy_surface.png" id="4"]',
         '[ext_resource type="Texture2D" path="res://assets/maps/antboy_colony.png" id="5"]',
+        '[ext_resource type="Resource" path="res://src/world/open_world/world_generation.tres" id="6"]',
+        '[ext_resource type="Script" path="res://src/world/open_world/world_shortcut.gd" id="7"]',
     ]
     resources = []
+    shortcuts = []
     for cell in cells:
         path = f'res://src/world/chunks/free_roam/{cell.name}'
         resources.append(f'[sub_resource type="Resource" id="{cell.name}"]\nscript = ExtResource("2")\n'
                          f'coordinate = Vector2i({cell.x}, {cell.z})\nzone_id = &"{cell.zone}"\n'
                          f'detail_scene = "{path}.tscn"\nproxy_scene = "{path}_proxy.tscn"')
+        for index, (path, width) in enumerate(cell.shortcuts):
+            code = f"shortcut_{cell.name}_{index}"
+            shortcuts.append(f'SubResource("{code}")')
+            points3d = [(cell.x * CELL_SIZE + x, 0, cell.z * CELL_SIZE + z) for x, z in path]
+            midpoint = points3d[len(points3d) // 2]
+            resources.append(f'[sub_resource type="Resource" id="{code}"]\nscript = ExtResource("7")\n'
+                             f'id = "{code}"\npoints = {packed(flatten(points3d), "Vector3")}\n'
+                             f'discovery_point = {vector(midpoint)}\nwidth = {width}')
     for name, zone, title, zone_title, arrival, label, accent in LANDMARKS:
         resources.append(f'[sub_resource type="Resource" id="{name}"]\nscript = ExtResource("3")\n'
                          f'id = &"{name}"\nzone = &"{zone}"\ntitle = "{title}"\nzone_title = "{zone_title}"\n'
@@ -1066,10 +1266,12 @@ def write_layout(cells):
                          f'accent = {color_value(accent)}')
     chunks = ", ".join(f'SubResource("{cell.name}")' for cell in cells)
     landmarks = ", ".join(f'SubResource("{entry[0]}")' for entry in LANDMARKS)
-    root = ('[resource]\nscript = ExtResource("1")\nbounds = Rect2(-512, -512, 1280, 1280)\n'
+    root = ('[resource]\nscript = ExtResource("1")\n'
+            f'bounds = Rect2({WEST * CELL_SIZE}, {NORTH * CELL_SIZE}, {MAP_WIDTH}, {MAP_HEIGHT})\n'
             f'surface_atlas = ExtResource("4")\ncolony_atlas = ExtResource("5")\n'
             f'chunks = Array[ExtResource("2")]([{chunks}])\nlandmarks = Array[ExtResource("3")]([{landmarks}])\n'
             f'road_points = {packed(flatten(points), "Vector3")}\nroad_edges = {packed(edges, "Int32")}\n'
+            f'generation = ExtResource("6")\nshortcuts = Array[ExtResource("7")]([{", ".join(shortcuts)}])\n'
             'spawn = Vector3(153, 0.15, 161)')
     data = [f'[gd_resource type="Resource" script_class="WorldLayout" load_steps={1 + len(files) + len(resources)} format=3]',
             "\n".join(files), *resources, root]
@@ -1079,12 +1281,23 @@ def write_layout(cells):
 if __name__ == "__main__":
     for directory in (MODELS, SCENES, MAPS, WORLD):
         directory.mkdir(parents=True, exist_ok=True)
-    cells = [build_cell(x, z) for z in range(FIRST, LAST + 1) for x in range(FIRST, LAST + 1)]
+    new_only = "--new-sectors" in sys.argv
+    sectors_only = "--sectors-only" in sys.argv
+    cells = [build_cell(x, z) for z in range(NORTH, SOUTH + 1) for x in range(WEST, LAST + 1)]
     for sector in cells:
+        if new_only and FIRST <= sector.x <= LAST and FIRST <= sector.z <= LAST:
+            continue
         for is_proxy in (False, True):
             render_sector(sector, is_proxy)
             write_sector(sector, is_proxy)
-    render_props()
+    if sectors_only:
+        sys.exit(0)
+    if "--vegetation" in sys.argv:
+        render_regional_vegetation()
+    if not new_only:
+        render_props()
+        if "--vegetation" not in sys.argv:
+            render_regional_vegetation()
     write_foundation(cells)
     paint_atlases(cells)
     write_layout(cells)

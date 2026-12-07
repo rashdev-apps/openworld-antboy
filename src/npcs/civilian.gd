@@ -16,6 +16,7 @@ var _limbs: Array[Node3D] = []
 var _anim: AnimationPlayer
 var _clip: StringName = &""
 var _animation_ready: bool
+var escort_target: Node3D
 
 
 func _ready() -> void:
@@ -64,6 +65,15 @@ func _drive_animation(speed: float) -> void:
 		_anim.speed_scale = 1.0
 
 
+func set_active(active: bool) -> void:
+	if visible == active or is_instance_valid(escort_target):
+		return
+	visible = active
+	process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	if active:
+		reset_physics_interpolation()
+
+
 func flee_from(point: Vector3) -> void:
 	var away: Vector3 = (global_position - point).slide(Vector3.UP)
 	if away.length_squared() < 625.0:
@@ -78,6 +88,10 @@ func _physics_process(delta: float) -> void:
 	if _flee_time > 0.0:
 		_flee_time -= delta
 		wanted = _flee_direction * 3.3
+	elif is_instance_valid(escort_target):
+		var gap: Vector3 = (escort_target.global_position - global_position).slide(Vector3.UP)
+		if gap.length_squared() > 3.24:
+			wanted = gap.normalized() * minf(5.5, gap.length() * 2.0)
 	elif _wait > 0.0:
 		_wait -= delta
 	elif not route.is_empty():

@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://src/vehicles/raycast_car.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/utility_truck.glb" id="2"]
+
+[node name="UtilityTruck" instance=ExtResource("1")]
+alternate_visual = ExtResource("2")
+tall_hull = 1.24
+display_name = "Utility Truck"
+mass = 1450.0
+motor_force = 14900.0
+spring_rate = 29600.0
+spring_damping = 4350.0
+top_speed = 23.5
+carry_radius = 2.12

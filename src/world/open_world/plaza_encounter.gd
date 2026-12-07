@@ -3,8 +3,8 @@ extends Node3D
 
 signal respawn_requested
 
-const OFFICER_ART: PackedScene = preload("res://assets/models/plaza_officer.glb")
 const ENEMY: PackedScene = preload("res://src/npcs/plaza_enemy.tscn")
+const OFFICER_TINT: Color = Color(0.57, 0.77, 1.0)
 const PLAZA: Vector3 = Vector3(161.4, 0.0, 151.3)
 const RAIDER_POSITIONS: Array[Vector3] = [
 	Vector3(162.5, 0.15, 147.0), Vector3(170.5, 0.15, 145.5), Vector3(171.0, 0.15, 155.0)
@@ -36,7 +36,7 @@ func bind(player: Antboy, fleet: VehicleDirector, hud: AntboyHUD) -> void:
 		raider.defeated.connect(_raider_defeated)
 		_raiders.append(raider)
 	for slot: int in range(OFFICER_POSITIONS.size()):
-		var officer: PlazaEnemy = _create_enemy(fleet, OFFICER_ART)
+		var officer: PlazaEnemy = _create_enemy(fleet, OFFICER_TINT)
 		officer.defeated.connect(_officer_defeated)
 		_officers.append(officer)
 	WantedManager.dispatch_requested.connect(_dispatch_police)
@@ -45,10 +45,10 @@ func bind(player: Antboy, fleet: VehicleDirector, hud: AntboyHUD) -> void:
 	_intro()
 
 
-func _create_enemy(fleet: VehicleDirector, art: PackedScene = null) -> PlazaEnemy:
+func _create_enemy(fleet: VehicleDirector, tint: Color = Color.WHITE) -> PlazaEnemy:
 	var enemy: PlazaEnemy = ENEMY.instantiate() as PlazaEnemy
-	if art != null:
-		enemy.art = art
+	if tint != Color.WHITE:
+		enemy.art_tint = tint
 	enemy.bind_player(_player, fleet)
 	add_child(enemy)
 	return enemy

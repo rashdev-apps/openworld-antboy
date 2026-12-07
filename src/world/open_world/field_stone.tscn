@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Rock"]
+resource_name = "Stone"
+albedo_color = Color(0.34, 0.31, 0.25, 1)
+roughness = 0.94
+
+[sub_resource type="SphereMesh" id="Mesh"]
+material = SubResource("Rock")
+radius = 0.47
+height = 0.58
+radial_segments = 7
+rings = 3
+
+[node name="FieldStone" type="MeshInstance3D"]
+cast_shadow = 0
+mesh = SubResource("Mesh")

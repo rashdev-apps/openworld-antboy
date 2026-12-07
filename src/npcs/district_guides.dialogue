@@ -1,0 +1,33 @@
+~ civic
+Mira: West Market is open. The new road runs straight out past Garden Gate.
+- How do I get there?
+	Mira: Follow the westbound road at the plaza junction. You can also mark West Market Stop on the map.
+- What should I watch for?
+	Mira: Cars brake for obstacles and wrecks. Cross at the painted crossings, especially after dark.
+- See you around.
+	Mira: Enjoy the city.
+=> END
+
+~ market
+Ivo: Welcome to West Market. The orchard road is south of the bus stop.
+- Where can I go from here?
+	Ivo: Head north for Pine Ridge or south to walk among the orchard rows. Both have travel pads.
+- What's on the market stalls?
+	Ivo: Mostly fruit from the orchard. The stands with teal roofs get the first deliveries.
+=> END
+
+~ ridge
+Sera: The trail is open. You can climb the earthen ramps to reach the ridge overlooks.
+- Where is the best view?
+	Sera: Try the grove past the trailhead. The ridge looks out over the new western road.
+- How do I return to town?
+	Sera: Use the trailhead travel pad once you've discovered it. Civic Plaza stays marked on the surface map.
+=> END
+
+~ orchard
+Tavi: Morning. Keep to the sidewalks while the orchard trucks make their rounds.
+- What's beyond the trees?
+	Tavi: More paths and picnic stops. Head north to find West Market.
+- I'll take a look.
+	Tavi: Enjoy the walk.
+=> END

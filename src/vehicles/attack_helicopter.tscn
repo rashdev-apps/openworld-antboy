@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://src/vehicles/attack_helicopter.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/helicopter.glb" id="2"]
@@ -46,12 +46,29 @@ size = Vector2(9.58, 9.58)
 material = SubResource("RotorBlurMaterial")
 size = Vector2(1.42, 1.42)
 
+[sub_resource type="StandardMaterial3D" id="Gunmetal"]
+albedo_color = Color(0.15, 0.19, 0.20, 1)
+metallic = 0.5
+roughness = 0.61
+
+[sub_resource type="BoxMesh" id="GunBreech"]
+material = SubResource("Gunmetal")
+size = Vector3(0.32, 0.29, 0.47)
+
+[sub_resource type="CylinderMesh" id="GunBarrel"]
+material = SubResource("Gunmetal")
+top_radius = 0.028
+bottom_radius = 0.037
+height = 0.46
+radial_segments = 6
+rings = 0
+
 [node name="AttackHelicopter" type="RigidBody3D" groups=["antboy_throwables", "climb_surface"]]
 collision_layer = 36
 collision_mask = 47
 mass = 1450.0
 physics_material_override = SubResource("Rubber")
-linear_damp = 0.12
+linear_damp = 0.05
 angular_damp = 0.31
 continuous_cd = true
 contact_monitor = true
@@ -113,11 +130,35 @@ position = Vector3(2.37, 0.03, -1.22)
 [node name="Chase" type="Marker3D" parent="."]
 position = Vector3(0, 1.67, 0.4)
 
-[node name="Minigun" type="Marker3D" parent="."]
-position = Vector3(0, -0.31, -2.41)
+[node name="Minigun" type="Node3D" parent="."]
+position = Vector3(0, -0.40, -2.21)
+
+[node name="Breech" type="MeshInstance3D" parent="Minigun"]
+mesh = SubResource("GunBreech")
+
+[node name="BarrelLeft" type="MeshInstance3D" parent="Minigun"]
+position = Vector3(-0.062, -0.04, -0.34)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("GunBarrel")
+
+[node name="BarrelRight" type="MeshInstance3D" parent="Minigun"]
+position = Vector3(0.062, -0.04, -0.34)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("GunBarrel")
+
+[node name="BarrelTop" type="MeshInstance3D" parent="Minigun"]
+position = Vector3(0, 0.064, -0.34)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("GunBarrel")
+
+[node name="Muzzle" type="Marker3D" parent="Minigun"]
+position = Vector3(0, 0, -0.59)
 
 [node name="RocketPod" type="Marker3D" parent="."]
 position = Vector3(1.59, -0.14, -1.28)
+
+[node name="LeftRocketPod" type="Marker3D" parent="."]
+position = Vector3(-1.59, -0.14, -1.28)
 
 [node name="HitReceiver" type="Node3D" parent="."]
 script = ExtResource("3")

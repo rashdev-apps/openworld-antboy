@@ -40,7 +40,7 @@ static func fire(
 				var driver: Antboy = vehicle.pilot as Antboy
 				driver.view.shake(0.95 if shot == Shot.SHELL else 0.5)
 	AudioManager.play_spatial(FIRE_AUDIO[shot], origin, AudioManager.SpatialBus.COMBAT, -14.0 if shot == Shot.GUN else -5.0)
-	burst(origin, 0.23 if shot == Shot.GUN else 0.75)
+	burst(origin + direction * 0.32, 0.68 if shot == Shot.GUN else 1.15, false)
 	return true
 
 
@@ -54,7 +54,7 @@ static func strike(body: Node3D, point: Vector3, damage: float) -> void:
 	target.hit(damage)
 
 
-static func blast(world: World3D, point: Vector3, radius: float, damage: float, excluded: RID) -> void:
+static func blast(world: World3D, point: Vector3, radius: float, damage: float, excluded: RID, basic_effect: bool = true) -> void:
 	var sphere: SphereShape3D = SphereShape3D.new()
 	sphere.radius = radius
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
@@ -85,11 +85,12 @@ static func blast(world: World3D, point: Vector3, radius: float, damage: float, 
 			var prop: RigidBody3D = body as RigidBody3D
 			prop.apply_central_impulse((offset.normalized() + Vector3.UP * 0.36) * prop.mass * falloff * 7.0)
 		VehicleArsenal.strike(body, center, damage * lerpf(0.18, 1.0, falloff))
-	AudioManager.play_spatial(BLAST_AUDIO, point, AudioManager.SpatialBus.COMBAT, -3.0)
-	burst(point, minf(2.8, radius * 0.42))
+	if basic_effect:
+		AudioManager.play_spatial(BLAST_AUDIO, point, AudioManager.SpatialBus.COMBAT, -3.0)
+		burst(point, minf(2.8, radius * 0.42))
 
 
-static func burst(point: Vector3, size: float) -> void:
+static func burst(point: Vector3, size: float, sparks: bool = true) -> void:
 	var fx: VehicleBurst = PoolManager.acquire(BURSTS, Transform3D(Basis.IDENTITY, point)) as VehicleBurst
 	if fx != null:
-		fx.play(size)
+		fx.play(size, sparks)

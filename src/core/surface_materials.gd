@@ -5,7 +5,7 @@ extends Node
 ## The source models are procedural and carry no UVs or textures. Rather than
 ## re-authoring every mesh, this director clones each imported StandardMaterial3D
 ## and adds CC0 albedo/normal/roughness maps with object-space triplanar mapping.
-## Emissive, transparent, glass, water, paint and skin materials are left alone.
+## Vehicle finishes use shared resources with separate paint, glass and rubber.
 
 
 class SurfaceConfig:
@@ -21,9 +21,21 @@ class SurfaceConfig:
 
 
 const TEXTURE_ROOT: String = "res://assets/textures/pbr/processed/"
+const ROAD_BODY_COLORS: Dictionary[String, Color] = {
+	"CarPaint": Color("#c62b36"), "TrafficPaint": Color("#c62b36"),
+	"TrafficPickup": Color("#258875"), "TrafficVan": Color("#cf8228"),
+}
+const CLOSED_GROUND: PackedStringArray = [
+	"Asphalt", "ConcreteWarm", "Curb", "Floor", "Gutter", "Marsh",
+	"Paver", "PaverShade", "Road", "Sand", "Sidewalk", "TunnelFloor",
+	"CanalBank", "FieldSoil", "ForestSoil", "GravelTrack", "IndustrialSlab", "MudTrack", "RockFace",
+]
 
 var _configs: Dictionary[String, SurfaceConfig] = {}
 var _enhanced: Dictionary[int, Material] = {}
+var _road_surfaces: Dictionary[String, StandardMaterial3D] = {}
+var _ground_materials: Dictionary[String, Material] = {}
+var _facade_materials: Dictionary[String, StandardMaterial3D] = {}
 var _processed_meshes: Dictionary[int, bool] = {}
 var _window_materials: Array[StandardMaterial3D] = []
 var _window_energy: Array[float] = []
@@ -50,13 +62,19 @@ func _ready() -> void:
 
 
 func _on_node_added(node: Node) -> void:
-	if node is MeshInstance3D:
-		_apply_mesh.call_deferred(node as MeshInstance3D)
-	elif node is MultiMeshInstance3D:
-		_apply_multimesh.call_deferred(node as MultiMeshInstance3D)
+	if node is MeshInstance3D or node is MultiMeshInstance3D:
+		_apply_visual.call_deferred(node.get_instance_id())
 	elif node.has_signal("night_changed"):
 		if not node.is_connected("night_changed", _on_night_changed):
 			node.connect("night_changed", _on_night_changed)
+
+
+func _apply_visual(id: int) -> void:
+	var node: Object = instance_from_id(id)
+	if node is MeshInstance3D:
+		_apply_mesh(node as MeshInstance3D)
+	elif node is MultiMeshInstance3D:
+		_apply_multimesh(node as MultiMeshInstance3D)
 
 
 func _on_night_changed(active: bool) -> void:
@@ -74,12 +92,13 @@ func _apply_mesh(mesh_instance: MeshInstance3D) -> void:
 		return
 	var mesh: Mesh = mesh_instance.mesh
 	var surface_count: int = mesh.get_surface_count()
+	var terrain: bool = mesh_instance.name in [&"DetailedGeometry", &"ProxyGeometry"]
 	for index: int in surface_count:
 		if mesh_instance.get_surface_override_material(index) != null:
 			continue
 		var source: Material = mesh.surface_get_material(index)
 		if source is StandardMaterial3D:
-			var enhanced: Material = _enhance(source as StandardMaterial3D)
+			var enhanced: Material = _enhance(source as StandardMaterial3D, terrain)
 			if enhanced != source:
 				mesh_instance.set_surface_override_material(index, enhanced)
 
@@ -176,8 +195,21 @@ func _enhance_lens(source: StandardMaterial3D) -> Material:
 	return enhanced
 
 
-func _enhance(source: StandardMaterial3D) -> Material:
+func _enhance(source: StandardMaterial3D, terrain: bool = false) -> Material:
 	var material_name: String = source.resource_name
+	if material_name in ["FacadePaint", "FacadeMetal", "FacadeGlass"]:
+		if not _facade_materials.has(material_name):
+			# Imported shared glTF materials can inherit the vertex-color flag from a different primitive.
+			var tinted: StandardMaterial3D = source.duplicate() as StandardMaterial3D
+			tinted.vertex_color_use_as_albedo = true
+			_facade_materials[material_name] = tinted
+		return _facade_materials[material_name]
+	if ROAD_BODY_COLORS.has(material_name):
+		if not _road_surfaces.has(material_name):
+			_road_surfaces[material_name] = road_paint(ROAD_BODY_COLORS[material_name])
+		return _road_surfaces[material_name]
+	if material_name in ["TrafficGlass", "TrafficUtilityGlass", "TrafficRubber", "TireEdge"]:
+		return _road_detail(material_name)
 	if material_name == "WindowWarm" or material_name == "WindowCool":
 		return _enhance_window(source)
 	if material_name == "Glass":
@@ -187,36 +219,49 @@ func _enhance(source: StandardMaterial3D) -> Material:
 	if material_name.is_empty() or _should_skip(material_name, source):
 		return source
 	var key: int = source.get_instance_id()
-	if _enhanced.has(key):
+	var ground_key: String = ""
+	if terrain:
+		ground_key = "%s|%s|%s|%s|%s" % [
+			material_name, source.albedo_color.to_html(), source.roughness, source.metallic, source.cull_mode,
+		]
+		if _ground_materials.has(ground_key):
+			return _ground_materials[ground_key]
+	elif _enhanced.has(key):
 		return _enhanced[key]
 	var config: SurfaceConfig = null
 	if _configs.has(material_name):
 		config = _configs[material_name]
+	var reverse_shadow_ready: bool = material_name in CLOSED_GROUND or (terrain and material_name == "Grass")
+	if OS.has_feature("mobile") and (config == null or config.albedo == null):
+		if not reverse_shadow_ready or source.cull_mode == BaseMaterial3D.CULL_BACK:
+			return source
+		var closed: StandardMaterial3D = source.duplicate() as StandardMaterial3D
+		closed.cull_mode = BaseMaterial3D.CULL_BACK
+		if terrain:
+			_ground_materials[ground_key] = closed
+		else:
+			_enhanced[key] = closed
+		return closed
 	if config == null:
 		config = _fallback
 	if config == null or (config.albedo == null and config.normal == null and config.roughness == null):
 		return source
 	var enhanced: StandardMaterial3D = source.duplicate() as StandardMaterial3D
+	if reverse_shadow_ready:
+		enhanced.cull_mode = BaseMaterial3D.CULL_BACK
 	if config.albedo != null:
 		enhanced.albedo_texture = config.albedo
 		enhanced.albedo_color = _source_tint(source.albedo_color) if config.use_source_tint else config.tint
-	if config.normal != null:
+	if config.normal != null and not OS.has_feature("mobile"):
 		enhanced.normal_enabled = true
 		enhanced.normal_texture = config.normal
 		enhanced.normal_scale = config.normal_scale
-	if config.roughness != null:
+	if config.roughness != null and not OS.has_feature("mobile"):
 		enhanced.roughness_texture = config.roughness
 		enhanced.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 		if config.roughness_base >= 0.0:
 			enhanced.roughness = config.roughness_base
-	if material_name == "CarPaint":
-		enhanced.albedo_color = source.albedo_color.lightened(0.02)
-		enhanced.metallic = 0.75
-		enhanced.roughness = 0.34
-		enhanced.clearcoat_enabled = true
-		enhanced.clearcoat = 0.35
-		enhanced.clearcoat_roughness = 0.12
-	elif material_name == "MilitaryGreen":
+	if material_name == "MilitaryGreen":
 		enhanced.metallic = 0.0
 		enhanced.metallic_specular = 0.0
 		enhanced.clearcoat_enabled = false
@@ -250,12 +295,40 @@ func _enhance(source: StandardMaterial3D) -> Material:
 	enhanced.uv1_world_triplanar = false
 	enhanced.uv1_scale = Vector3(config.scale, config.scale, config.scale)
 	enhanced.uv1_triplanar_sharpness = config.sharpness
-	enhanced.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	_enhanced[key] = enhanced
+	enhanced.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if OS.has_feature("mobile") else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if terrain:
+		_ground_materials[ground_key] = enhanced
+	else:
+		_enhanced[key] = enhanced
 	return enhanced
 
 
+func road_paint(color: Color) -> StandardMaterial3D:
+	var result: StandardMaterial3D = StandardMaterial3D.new()
+	result.resource_name = "TrafficBody"
+	result.albedo_color = color
+	# Keep the paint diffuse across GLES drivers, including in direct sun.
+	result.metallic = 0.0
+	result.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	result.roughness = 0.64
+	return result
+
+
+func _road_detail(material_name: String) -> StandardMaterial3D:
+	if not _road_surfaces.has(material_name):
+		var glass: bool = material_name.contains("Glass")
+		var result: StandardMaterial3D = StandardMaterial3D.new()
+		result.resource_name = material_name
+		result.albedo_color = Color("#202d39") if glass else Color("#191b1d")
+		result.metallic_specular = 0.17 if glass else 0.0
+		result.roughness = 0.47 if glass else 0.94
+		_road_surfaces[material_name] = result
+	return _road_surfaces[material_name]
+
+
 func _should_skip(material_name: String, source: StandardMaterial3D) -> bool:
+	if source.vertex_color_use_as_albedo or material_name.begins_with("Traffic") or material_name.begins_with("Hero"):
+		return true
 	if source.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 		return true
 	if source.emission_enabled:
@@ -302,8 +375,9 @@ func _make(
 ) -> SurfaceConfig:
 	var config: SurfaceConfig = SurfaceConfig.new()
 	config.albedo = _texture(set_name + ("_alb.jpg" if natural else "_gray.jpg"))
-	config.normal = _texture(set_name + "_nor.jpg")
-	config.roughness = _texture(set_name + "_rough.jpg")
+	if not OS.has_feature("mobile"):
+		config.normal = _texture(set_name + "_nor.jpg")
+		config.roughness = _texture(set_name + "_rough.jpg")
 	config.use_source_tint = not natural
 	config.tint = tint
 	config.scale = scale
@@ -357,16 +431,18 @@ func _build_configs() -> void:
 	if _configured:
 		return
 	_configured = true
-	_detail_normal = _texture("detail_nor.jpg")
-	_detail_rough = _texture("detail_rough.jpg")
-	_panel_normal = _texture("panel_nor.jpg")
-	_panel_rough = _texture("panel_rough.jpg")
-	_grime_albedo = _texture("grime_albedo.jpg")
-	_grime_rough = _texture("grime_rough.jpg")
+	if not OS.has_feature("mobile"):
+		_detail_normal = _texture("detail_nor.jpg")
+		_detail_rough = _texture("detail_rough.jpg")
+		_panel_normal = _texture("panel_nor.jpg")
+		_panel_rough = _texture("panel_rough.jpg")
+		_grime_albedo = _texture("grime_albedo.jpg")
+		_grime_rough = _texture("grime_rough.jpg")
 	_fallback = _detail(8.0, 0.14)
 
 	# Roads, paving and natural ground.
-	_configs["Road"] = _make("asphalt_02", true, Color.WHITE, 0.16, 0.8, 1.0, 5.0)
+	_configs["Road"] = _make("asphalt_02", true, Color(0.72, 0.75, 0.80), 0.16, 0.8, 1.0, 5.0)
+	_configs["Asphalt"] = _configs["Road"]
 	_configs["Sidewalk"] = _make("concrete_floor_worn_001", true, Color(0.98, 0.96, 0.92), 0.25, 0.8, 1.0)
 	_configs["Curb"] = _make("concrete_pavement", true, Color(0.92, 0.91, 0.88), 0.6, 0.55, 1.0, 5.0)
 	_configs["Gutter"] = _make("concrete_pavement", true, Color(0.72, 0.72, 0.7), 0.5, 0.55, 1.0, 5.0)
@@ -394,7 +470,13 @@ func _build_configs() -> void:
 	_configs["BenchWood"] = _make("wood_floor_deck", true, Color(1.0, 0.93, 0.84), 0.6, 0.6, 1.0)
 
 	# Masonry and roofs.
-	_configs["ConcreteWarm"] = _make("plastered_wall", false, Color.WHITE, 0.42, 0.55, 1.0)
+	_configs["ConcreteWarm"] = _make("concrete_pavement", true, Color(0.82, 0.79, 0.73), 0.32, 0.52, 0.96)
+	_configs["IndustrialSlab"] = _make("concrete_floor_worn_001", true, Color(0.9, 0.92, 0.94), 0.38, 0.58, 1.0)
+	_configs["ForestSoil"] = _make("aerial_grass_rock", true, Color(0.73, 0.77, 0.59), 0.25, 0.67, 1.0)
+	_configs["FieldSoil"] = _make("aerial_sand", true, Color(0.76, 0.63, 0.49), 0.23, 0.63, 1.0)
+	_configs["GravelTrack"] = _make("aerial_grass_rock", true, Color(0.89, 0.81, 0.71), 0.32, 0.9, 1.0)
+	_configs["MudTrack"] = _make("aerial_sand", true, Color(0.66, 0.54, 0.40), 0.35, 0.9, 1.0)
+	_configs["RockFace"] = _configs["GravelTrack"]
 	_configs["GlazedTeal"] = _make("plastered_wall", false, Color.WHITE, 0.45, 0.55, 0.95)
 	_configs["Terracotta"] = _make("brick_wall_001", false, Color.WHITE, 0.5, 0.8, 1.0)
 	_configs["RoofRed"] = _make("clay_roof_tiles", true, Color(1.0, 0.92, 0.84), 0.55, 0.8, 1.0)

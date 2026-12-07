@@ -57,6 +57,33 @@ func closest_road(position: Vector3) -> Vector3:
 	return projection.position if projection.first >= 0 else Vector3.INF
 
 
+func add_shortcut(path: PackedVector3Array) -> void:
+	if path.size() < 2:
+		return
+	var from: RoadProjection = _project(path[0])
+	var to: RoadProjection = _project(path[path.size() - 1])
+	if from.first < 0 or to.first < 0:
+		return
+	var prior: int = _add_point(from.position)
+	_insert_projection(prior, from)
+	for point: Vector3 in path:
+		var next: int = _add_point(point)
+		_graph.connect_points(prior, next)
+		_edges.append_array(PackedInt32Array([prior, next]))
+		prior = next
+	var final: int = _add_point(to.position)
+	_insert_projection(final, to)
+	_graph.connect_points(prior, final)
+	_edges.append_array(PackedInt32Array([prior, final]))
+
+
+func _add_point(point: Vector3) -> int:
+	var id: int = _points.size()
+	_points.append(point)
+	_graph.add_point(id, point)
+	return id
+
+
 func _project(position: Vector3) -> RoadProjection:
 	var best: RoadProjection = RoadProjection.new()
 	var distance_squared: float = INF

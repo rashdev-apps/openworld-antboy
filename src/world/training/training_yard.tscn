@@ -30,7 +30,7 @@ background_mode = 2
 sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.78, 0.86, 0.96, 1)
-ambient_light_energy = 1.02
+ambient_light_energy = 0.83
 ambient_light_sky_contribution = 0.40
 reflected_light_source = 2
 tonemap_mode = 2
@@ -89,8 +89,11 @@ environment = SubResource("Environment")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-49, 37, 0)
 light_color = Color(1, 0.92, 0.79, 1)
-light_energy = 1.65
+light_energy = 1.11
 shadow_enabled = true
+shadow_bias = 0.27
+shadow_normal_bias = 2.4
+shadow_reverse_cull_face = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 48.0
 

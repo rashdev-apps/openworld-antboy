@@ -163,10 +163,10 @@ text = "+"
 [node name="Center" type="Button" parent="Root/Safe/Full/Frame/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(96, 43)
+custom_minimum_size = Vector2(122, 43)
 mouse_filter = 2
 focus_mode = 0
-text = "Recenter"
+text = "My location"
 
 [node name="Close" type="Button" parent="Root/Safe/Full/Frame/Top"]
 unique_name_in_owner = true
@@ -287,22 +287,3 @@ layout_mode = 2
 text = "Tap to set a waypoint  ·  Drag to pan  ·  Pinch or scroll to zoom"
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.7, 0.77, 0.77, 1)
-
-[node name="Loading" type="ColorRect" parent="Root/Safe"]
-unique_name_in_owner = true
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-color = Color(0.02, 0.032, 0.041, 0.76)
-
-[node name="LoadingStatus" type="Label" parent="Root/Safe/Loading"]
-unique_name_in_owner = true
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_fonts/font = ExtResource("4")
-theme_override_font_sizes/font_size = 40

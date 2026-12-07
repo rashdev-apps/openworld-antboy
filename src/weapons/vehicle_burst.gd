@@ -6,16 +6,19 @@ extends PooledActor
 
 var _age: float
 var _radius: float
+var _duration: float
 
 
-func play(radius: float) -> void:
+func play(radius: float, particles: bool = true) -> void:
 	_age = 0.0
 	_radius = radius
-	_flash.scale = Vector3.ONE * radius * 0.25
-	_flash.transparency = 0.0
-	_sparks.scale = Vector3.ONE * maxf(0.65, radius)
-	_sparks.restart()
-	_sparks.emitting = true
+	_duration = 0.5 if particles else 0.12
+	_flash.scale = Vector3.ONE * radius * 0.62
+	_flash.show()
+	if particles:
+		_sparks.scale = Vector3.ONE * maxf(0.65, radius)
+		_sparks.restart()
+		_sparks.emitting = true
 	set_process(true)
 
 
@@ -27,8 +30,8 @@ func cancel() -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
-	var progress: float = clampf(_age / 0.26, 0.0, 1.0)
-	_flash.scale = Vector3.ONE * lerpf(_radius * 0.25, _radius, progress)
-	_flash.transparency = progress
-	if _age > 0.5:
+	var progress: float = clampf(_age / minf(_duration, 0.23), 0.0, 1.0)
+	_flash.scale = Vector3.ONE * _radius * sin((0.2 + 0.8 * progress) * PI)
+	_flash.visible = progress < 1.0
+	if _age >= _duration:
 		cancel()

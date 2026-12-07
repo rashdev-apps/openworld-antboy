@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_crash_effect.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="FireballMat"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.29, 0.025, 0.8)
+
+[sub_resource type="SphereMesh" id="FireballMesh"]
+material = SubResource("FireballMat")
+radius = 0.31
+height = 0.62
+radial_segments = 7
+rings = 4
+
+[sub_resource type="ParticleProcessMaterial" id="FireballMotion"]
+direction = Vector3(0, 1, 0)
+spread = 100
+initial_velocity_min = 1.7
+initial_velocity_max = 5.5
+gravity = Vector3(0, 0.9, 0)
+scale_min = 0.48
+scale_max = 1.45
+
+[sub_resource type="StandardMaterial3D" id="SparksMat"]
+transparency = 0
+shading_mode = 0
+albedo_color = Color(1, 0.66, 0.16, 1)
+
+[sub_resource type="SphereMesh" id="SparksMesh"]
+material = SubResource("SparksMat")
+radius = 0.052
+height = 0.104
+radial_segments = 7
+rings = 4
+
+[sub_resource type="ParticleProcessMaterial" id="SparksMotion"]
+direction = Vector3(0, 1, 0)
+spread = 88
+initial_velocity_min = 4.6
+initial_velocity_max = 11.8
+gravity = Vector3(0, -9.8, 0)
+scale_min = 0.48
+scale_max = 1.45
+
+[sub_resource type="StandardMaterial3D" id="SmokeMat"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.115, 0.104, 0.103, 0.48)
+
+[sub_resource type="SphereMesh" id="SmokeMesh"]
+material = SubResource("SmokeMat")
+radius = 0.8
+height = 1.6
+radial_segments = 7
+rings = 4
+
+[sub_resource type="ParticleProcessMaterial" id="SmokeMotion"]
+direction = Vector3(0, 1, 0)
+spread = 36
+initial_velocity_min = 0.64
+initial_velocity_max = 2.3
+gravity = Vector3(0, 0.65, 0)
+scale_min = 0.48
+scale_max = 1.45
+
+[sub_resource type="StandardMaterial3D" id="DebrisMat"]
+transparency = 0
+shading_mode = 1
+albedo_color = Color(0.15, 0.119, 0.075, 1)
+
+[sub_resource type="SphereMesh" id="DebrisMesh"]
+material = SubResource("DebrisMat")
+radius = 0.14
+height = 0.28
+radial_segments = 7
+rings = 4
+
+[sub_resource type="ParticleProcessMaterial" id="DebrisMotion"]
+direction = Vector3(0, 1, 0)
+spread = 66
+initial_velocity_min = 3.8
+initial_velocity_max = 8.1
+gravity = Vector3(0, -14.0, 0)
+scale_min = 0.48
+scale_max = 1.45
+
+[sub_resource type="StandardMaterial3D" id="RingMaterial"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(1, 0.55, 0.15, 0.55)
+
+[sub_resource type="TorusMesh" id="RingMesh"]
+material = SubResource("RingMaterial")
+inner_radius = 0.88
+outer_radius = 1.0
+rings = 28
+ring_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="CoreMaterial"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(1, 0.87, 0.32, 0.94)
+
+[sub_resource type="SphereMesh" id="CoreMesh"]
+material = SubResource("CoreMaterial")
+radius = 0.86
+height = 1.72
+radial_segments = 12
+rings = 6
+
+[node name="CarCrashEffect" type="Node3D" groups=["car_crash_effects"]]
+script = ExtResource("1")
+
+[node name="FireCore" type="MeshInstance3D" parent="."]
+scale = Vector3(0.42, 0.42, 0.42)
+mesh = SubResource("CoreMesh")
+cast_shadow = 0
+
+[node name="Flash" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.46, 0.12, 1)
+omni_range = 13.0
+light_energy = 4.5
+
+[node name="Shockwave" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.25, 0)
+mesh = SubResource("RingMesh")
+cast_shadow = 0
+
+[node name="Fireball" type="GPUParticles3D" parent="."]
+emitting = false
+one_shot = true
+amount = 18
+lifetime = 0.55
+explosiveness = 1.0
+visibility_aabb = AABB(-12, -3, -12, 24, 22, 24)
+process_material = SubResource("FireballMotion")
+draw_pass_1 = SubResource("FireballMesh")
+cast_shadow = 0
+
+[node name="Sparks" type="GPUParticles3D" parent="."]
+emitting = false
+one_shot = true
+amount = 26
+lifetime = 0.8
+explosiveness = 1.0
+visibility_aabb = AABB(-12, -3, -12, 24, 22, 24)
+process_material = SubResource("SparksMotion")
+draw_pass_1 = SubResource("SparksMesh")
+cast_shadow = 0
+
+[node name="Smoke" type="GPUParticles3D" parent="."]
+emitting = false
+one_shot = true
+amount = 20
+lifetime = 3.7
+explosiveness = 0.5
+visibility_aabb = AABB(-12, -3, -12, 24, 22, 24)
+process_material = SubResource("SmokeMotion")
+draw_pass_1 = SubResource("SmokeMesh")
+cast_shadow = 0
+
+[node name="Debris" type="GPUParticles3D" parent="."]
+emitting = false
+one_shot = true
+amount = 9
+lifetime = 1.15
+explosiveness = 1.0
+visibility_aabb = AABB(-12, -3, -12, 24, 22, 24)
+process_material = SubResource("DebrisMotion")
+draw_pass_1 = SubResource("DebrisMesh")
+cast_shadow = 0

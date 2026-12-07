@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="WorldGenerationSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/world/open_world/world_generation_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+seed = 2719
+westward_columns = 3
+boundary_rows = 1
+outer_region_count = 9
+building_density = 0.92
+tree_density = 1.0
+road_width = 12.0
+terrain_elevation = 1.0
+shortcut_frequency = 0.85
+vegetation_seed_offset = 137
+ambient_npcs_per_chunk = 2
+object_spawn_distance = 80.0
+detail_prefetch_distance = 46.0
+desktop_proxy_radius = 2
+mobile_proxy_radius = 1

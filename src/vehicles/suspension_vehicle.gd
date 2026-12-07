@@ -16,6 +16,16 @@ var _rays: Array[PhysicsRayQueryParameters3D] = []
 var _loads: PackedFloat32Array = PackedFloat32Array()
 var _wheel_drop: PackedFloat32Array = PackedFloat32Array()
 var _steer: float = 0.0
+var _parked_still: float
+var surface_grip: float = 1.0
+var activity_engine_scale: float = 1.0
+
+
+func has_ground_contact() -> bool:
+	for load: float in _loads:
+		if load > 1.0:
+			return true
+	return false
 
 
 func _ready() -> void:
@@ -46,6 +56,7 @@ func _integrate_forces(physics: PhysicsDirectBodyState3D) -> void:
 	var speed: float = physics.linear_velocity.dot(forward)
 	var wheel_mass: float = mass / maxf(1.0, _mounts.size())
 	var speed_limit: float = top_speed * (_boost_speed() if active and command.boost else 1.0)
+	speed_limit *= lerpf(0.68, 1.0, surface_grip) * sqrt(activity_engine_scale)
 	var brake_strength: float = _brake_strength(speed) if active else 1.0
 	var space: PhysicsDirectSpaceState3D = physics.get_space_state()
 	for index: int in _mounts.size():
@@ -88,9 +99,10 @@ func _integrate_forces(physics: PhysicsDirectBodyState3D) -> void:
 		var steering_angle: float = _steering_angle(index, speed)
 		var along: Vector3 = forward.rotated(up, steering_angle).slide(normal).normalized()
 		var across: Vector3 = along.cross(normal).normalized()
-		var grip: float = load * _grip_factor(index)
+		var grip: float = load * _grip_factor(index) * surface_grip
 		var lateral: float = clampf(-patch_speed.dot(across) * wheel_mass * 3.9, -grip, grip)
 		var motor: float = _wheel_drive(index) * motor_force * wheel_mass / mass * (1.0 - brake_strength) if active else 0.0
+		motor *= lerpf(0.72, 1.0, surface_grip) * activity_engine_scale
 		var patch_forward: float = patch_speed.dot(along)
 		if signf(patch_forward) == signf(motor):
 			motor *= 1.0 - smoothstep(speed_limit * 0.79, speed_limit, absf(patch_forward))
@@ -110,6 +122,16 @@ func _integrate_forces(physics: PhysicsDirectBodyState3D) -> void:
 			)
 			physics.apply_force(up * balance, frame.basis * _mounts[left])
 			physics.apply_force(-up * balance, frame.basis * _mounts[right])
+	if state == State.PARKED and physics.linear_velocity.length_squared() < 0.012 and physics.angular_velocity.length_squared() < 0.012 and has_ground_contact():
+		_parked_still += physics.step
+		if _parked_still > 0.55:
+			_parked_still = 0.0
+			physics.linear_velocity = Vector3.ZERO
+			physics.angular_velocity = Vector3.ZERO
+			physics.sleeping = true
+			return
+	else:
+		_parked_still = 0.0
 	var speed_magnitude: float = physics.linear_velocity.length()
 	physics.apply_central_force(-physics.linear_velocity * speed_magnitude * 0.45)
 

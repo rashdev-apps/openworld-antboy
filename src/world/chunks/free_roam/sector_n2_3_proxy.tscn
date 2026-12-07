@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/world/sector_n2_3_proxy.glb" id="1"]
+
+[node name="sector_n2_3_proxy" type="Node3D"]
+
+[node name="Geometry" parent="." instance=ExtResource("1")]

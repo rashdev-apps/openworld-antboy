@@ -20,6 +20,7 @@ var weather: Weather = Weather.CLEAR
 var hour: float = 15.2
 var _visual_update: float = 0.0
 var _sky_refresh: float = 0.0
+var _lighting_elapsed: float = 0.0
 var _underground: bool = false
 var _weather_time: float = 118.0
 var _fog: float = 0.0018
@@ -47,9 +48,13 @@ func tick(delta: float, focus: Vector3, chunks: Node3D) -> void:
 	_weather_time -= delta
 	if _weather_time <= 0.0:
 		advance_weather()
-	_rain.global_position = focus + Vector3.UP * 10.0
+	if _rain.emitting:
+		_rain.global_position = focus + Vector3.UP * 10.0
 	_underground = focus.y < -4.5
-	_update_light(delta)
+	_lighting_elapsed += delta
+	if _lighting_elapsed >= 0.16:
+		_update_light(_lighting_elapsed)
+		_lighting_elapsed = 0.0
 	_visual_update -= delta
 	if _visual_update <= 0.0:
 		_visual_update = 0.19
@@ -57,13 +62,22 @@ func tick(delta: float, focus: Vector3, chunks: Node3D) -> void:
 
 
 func advance_weather() -> void:
-	weather = (((int(weather) + 1) % 3) as Weather)
+	set_weather(((int(weather) + 1) % 3) as Weather)
+
+
+func set_weather(next: Weather) -> void:
+	weather = next
 	_weather_time = 115.0 + float(weather) * 27.0
+	_sky_refresh = 0.0
 	_emit_caption()
 
 
 func jump_time() -> void:
-	hour = 22.25 if hour >= 6.5 and hour <= 18.5 else 10.0
+	set_hour(22.25 if hour >= 6.5 and hour <= 18.5 else 10.0)
+
+
+func set_hour(next: float) -> void:
+	hour = next
 	_sky_refresh = 0.0
 	_update_light(1.0)
 
@@ -90,7 +104,7 @@ func _update_light(delta: float) -> void:
 	var dusk: float = (1.0 - smoothstep(0.04, 0.38, absf(sun_direction.y))) * 0.86
 	var wanted_night: bool = sun_direction.y < -0.075
 	var weight: float = 1.0 - exp(-delta * 1.8)
-	var sun_gain: float = 1.65
+	var sun_gain: float = 1.09
 	if wanted_night != night:
 		night = wanted_night
 		night_changed.emit(night)
@@ -98,19 +112,19 @@ func _update_light(delta: float) -> void:
 	_sun.basis = Basis.looking_at(-sun_direction, Vector3.UP)
 	_moon.basis = Basis.looking_at(sun_direction, Vector3.UP)
 	_sun.light_energy = maxf(0.0, smoothstep(-0.065, 0.58, sun_direction.y) * sun_gain)
-	_sun.light_color = Color(1.0, 0.93, 0.82).lerp(Color(1.0, 0.62, 0.40), dusk)
-	_moon.light_energy = 0.68 * (1.0 - is_day)
-	var ambient: Color = Color(0.46, 0.56, 0.76).lerp(Color(0.76, 0.84, 0.96), is_day)
-	var ambient_energy: float = lerpf(0.85, 1.05, is_day)
-	var sky_contribution: float = lerpf(0.20, 0.45, is_day)
+	_sun.light_color = Color(1.0, 0.96, 0.88).lerp(Color(1.0, 0.74, 0.55), dusk)
+	# Grazing light magnifies shadow-map depth error along flat ground.
+	_sun.shadow_bias = lerpf(0.72, 0.32, smoothstep(0.16, 0.56, sun_direction.y))
+	_sun.shadow_opacity = smoothstep(0.045, 0.25, sun_direction.y)
+	_moon.light_energy = 0.39 * (1.0 - is_day)
+	var ambient: Color = Color(0.62, 0.69, 0.82).lerp(Color(0.93, 0.94, 0.96), is_day)
+	var ambient_energy: float = lerpf(0.63, 0.83, is_day)
 	if _underground:
 		ambient = Color(0.68, 0.58, 0.48)
-		ambient_energy = 0.92
-		sky_contribution = 0.10
+		ambient_energy = 0.88
 	_environment.ambient_light_color = _environment.ambient_light_color.lerp(ambient, weight)
 	_environment.ambient_light_energy = lerpf(_environment.ambient_light_energy, ambient_energy, weight)
-	_environment.ambient_light_sky_contribution = lerpf(_environment.ambient_light_sky_contribution, sky_contribution, weight)
-	var target_fog: float = 0.0016
+	var target_fog: float = 0.0029 if GameManager.quality != GameManager.Quality.HIGH else 0.0016
 	var target_clouds: float = 0.28
 	match weather:
 		Weather.FOG:
@@ -128,7 +142,7 @@ func _update_light(delta: float) -> void:
 	_rain.emitting = weather == Weather.RAIN and not _underground
 	_sky_refresh -= delta
 	if _sky_refresh <= 0.0:
-		_sky_refresh = 0.11
+		_sky_refresh = 1.35 if OS.has_feature("mobile") else 1.05
 		_sky_material.set_shader_parameter(&"sun_direction", sun_direction)
 		_sky_material.set_shader_parameter(&"daylight", is_day)
 		_sky_material.set_shader_parameter(&"twilight", dusk)
@@ -159,7 +173,18 @@ func _update_near_lamps(focus: Vector3, chunks: Node3D) -> void:
 
 func _quality(preset: GameManager.Quality) -> void:
 	_sun.shadow_enabled = preset != GameManager.Quality.LOW and not night
-	_rain.amount_ratio = 0.5 if preset == GameManager.Quality.LOW else 1.0
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if preset == GameManager.Quality.HIGH and not OS.has_feature("mobile") else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var shadow_range: float = 34.0 if OS.has_feature("mobile") else 46.0
+	if preset == GameManager.Quality.HIGH:
+		shadow_range = 54.0 if OS.has_feature("mobile") else 90.0
+	_sun.directional_shadow_max_distance = shadow_range
+	_sun.shadow_blur = 1.6 if preset == GameManager.Quality.HIGH else 1.05
+	_environment.ssao_enabled = preset == GameManager.Quality.HIGH and RenderingServer.get_current_rendering_method() == "forward_plus"
+	_environment.ssao_radius = 1.45
+	_environment.ssao_intensity = 1.05
+	_environment.glow_enabled = preset == GameManager.Quality.HIGH and not OS.has_feature("mobile")
+	_rain.amount_ratio = 0.32 if OS.has_feature("mobile") else (0.5 if preset == GameManager.Quality.LOW else 1.0)
+	_sky_material.set_shader_parameter(&"lightweight", OS.has_feature("mobile") or preset == GameManager.Quality.LOW)
 
 
 func _emit_caption() -> void:

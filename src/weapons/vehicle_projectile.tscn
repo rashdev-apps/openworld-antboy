@@ -1,20 +1,41 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/weapons/vehicle_projectile.gd" id="1"]
 
 [sub_resource type="StandardMaterial3D" id="TracerMaterial"]
 shading_mode = 0
-albedo_color = Color(1, 0.76, 0.28, 1)
-emission_enabled = true
-emission = Color(1, 0.52, 0.08, 1)
-emission_energy_multiplier = 1.6
+albedo_color = Color(1, 0.86, 0.38, 1)
 
 [sub_resource type="CapsuleMesh" id="TracerMesh"]
 material = SubResource("TracerMaterial")
-radius = 0.052
-height = 0.76
+radius = 0.075
+height = 1.28
 radial_segments = 6
 rings = 2
+
+[sub_resource type="StandardMaterial3D" id="MissileMaterial"]
+albedo_color = Color(0.32, 0.38, 0.35, 1)
+metallic = 0.35
+roughness = 0.61
+
+[sub_resource type="CapsuleMesh" id="MissileBody"]
+material = SubResource("MissileMaterial")
+radius = 0.15
+height = 1.12
+radial_segments = 8
+rings = 2
+
+[sub_resource type="StandardMaterial3D" id="ExhaustMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.55, 0.16, 1)
+
+[sub_resource type="CylinderMesh" id="ExhaustMesh"]
+material = SubResource("ExhaustMaterial")
+top_radius = 0.022
+bottom_radius = 0.16
+height = 1.5
+radial_segments = 7
+rings = 0
 
 [node name="VehicleProjectile" type="Node3D" groups=["vehicle_ordnance"]]
 script = ExtResource("1")
@@ -22,4 +43,17 @@ script = ExtResource("1")
 [node name="Tracer" type="MeshInstance3D" parent="."]
 rotation = Vector3(1.570796, 0, 0)
 mesh = SubResource("TracerMesh")
+cast_shadow = 0
+
+[node name="Missile" type="Node3D" parent="."]
+
+[node name="Casing" type="MeshInstance3D" parent="Missile"]
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("MissileBody")
+cast_shadow = 0
+
+[node name="Exhaust" type="MeshInstance3D" parent="Missile"]
+position = Vector3(0, 0, 1.03)
+rotation = Vector3(1.570796, 0, 0)
+mesh = SubResource("ExhaustMesh")
 cast_shadow = 0

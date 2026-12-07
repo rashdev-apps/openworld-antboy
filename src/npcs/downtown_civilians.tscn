@@ -1,7 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="PackedScene" path="res://src/npcs/civilian.tscn" id="1"]
-[ext_resource type="PackedScene" path="res://assets/models/civilian_brick.glb" id="2"]
 
 [node name="DowntownCivilians" type="Node3D"]
 
@@ -13,7 +12,6 @@ pace = 1.56
 [node name="NearWalker" parent="." instance=ExtResource("1")]
 position = Vector3(151.2, 0.18, 155.8)
 rotation = Vector3(0, 3.14159, 0)
-model = ExtResource("2")
 route = PackedVector3Array(10, 0, 0, 10, 0, 6, 0, 0, 6, 0, 0, 0)
 pace = 1.25
 
@@ -24,7 +22,6 @@ pace = 1.38
 
 [node name="EastWalker" parent="." instance=ExtResource("1")]
 position = Vector3(194, 0.18, 150)
-model = ExtResource("2")
 route = PackedVector3Array(0, 0, 21, -4, 0, 21, -4, 0, 13, 0, 0, 13, 0, 0, 0)
 pace = 1.58
 

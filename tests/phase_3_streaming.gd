@@ -45,13 +45,30 @@ func _run() -> void:
 			_navigation.discovered.append(String(location.zone))
 	var entry_ready: bool = await _wait_for_detail(START, true)
 	_check(entry_ready, "Starting sector loads")
-	if entry_ready:
+	for _index: int in range(FRAME_LIMIT):
+		if _player.is_physics_processing():
+			break
+		await get_tree().process_frame
+	_check(_player.is_physics_processing() and WorldStreamer.entry_progress(START) >= 1.0,
+		"Movement resumes after the entry sector and surrounding streets are ready")
+	if entry_ready and _player.is_physics_processing():
 		await get_tree().physics_frame
+		_test_map_and_traffic()
 		await _test_edge_hysteresis()
 		await _test_failed_transfer(destination)
 	_world.queue_free()
 	await get_tree().process_frame
 	_finish.call_deferred()
+
+
+func _test_map_and_traffic() -> void:
+	var traffic: Node = _world.get_node("Traffic")
+	_check(traffic.get_child_count() > 10, "Free roam spawns multiple lanes of traffic")
+	var aerial: Vector3 = _player.global_position + Vector3.UP * 60.0
+	_navigation.set_waypoint(Vector3(384.0, 0.0, 128.0), aerial)
+	_check(not _navigation.route.is_empty() and is_zero_approx(_navigation.route[0].y),
+		"An airborne waypoint starts on the road layer")
+	_navigation.clear_waypoint()
 
 
 func _test_edge_hysteresis() -> void:

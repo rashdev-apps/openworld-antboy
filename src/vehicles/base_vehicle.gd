@@ -4,6 +4,7 @@ extends ThrowableProp
 signal state_changed(next: State)
 signal pilot_displaced(previous: Node3D)
 signal destroyed(vehicle: BaseVehicle)
+signal hard_impact(strength: float)
 
 enum Kind { CAR, TANK, HELICOPTER }
 enum State { PARKED, AI, BOARDING, DRIVEN, LEAVING, WRECKED }
@@ -25,10 +26,13 @@ enum State { PARKED, AI, BOARDING, DRIVEN, LEAVING, WRECKED }
 
 var state: State = State.PARKED
 var pilot: Node3D
+var road_contacts: int = 0
 var command: VehicleCommand = VehicleCommand.new()
 var access_pose: float = 0.0
 var left_access: bool = true
 var _impact_cooldown: float = 0.0
+var _approach_velocity: Vector3
+var _wreck_age: float
 var _sound_enabled: bool
 var _anim: AnimationPlayer
 var _anim_clip: StringName = &""
@@ -63,9 +67,6 @@ func _bind_animation() -> void:
 	for clip: StringName in [&"idle_engine", &"move"]:
 		if _anim.has_animation(clip):
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	if _anim.has_animation(&"idle_engine"):
-		_anim_clip = &"idle_engine"
-		_anim.play(_anim_clip)
 
 
 func _prune_animation_tracks() -> void:
@@ -119,12 +120,16 @@ func _update_animation(delta: float) -> void:
 	_fire_animation = maxf(0.0, _fire_animation - delta)
 	if _fire_animation > 0.0:
 		return
-	var moving: bool = has_controls() and (
+	if not has_controls():
+		if _anim.is_playing():
+			_anim.pause()
+		return
+	var moving: bool = (
 		absf(command.throttle) > 0.04 or absf(command.steering) > 0.04
 		or absf(command.yaw) > 0.04 or absf(command.collective) > 0.04
 		or linear_velocity.length() > 2.0)
 	var wanted: StringName = &"move" if moving and _anim.has_animation(&"move") else &"idle_engine"
-	if wanted != _anim_clip:
+	if _anim.has_animation(wanted) and (wanted != _anim_clip or not _anim.is_playing()):
 		_anim_clip = wanted
 		_anim.play(wanted, 0.2)
 	_anim.speed_scale = clampf(0.85 + linear_velocity.length() * 0.03, 0.85, 1.6) \
@@ -134,6 +139,11 @@ func _update_animation(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	_tick_throw(delta)
 	_impact_cooldown = maxf(0.0, _impact_cooldown - delta)
+	if state == State.WRECKED and kind == Kind.CAR and not held:
+		_wreck_age += delta
+		var audience: Camera3D = get_viewport().get_camera_3d()
+		if _wreck_age > 16.0 and (audience == null or global_position.distance_squared_to(audience.global_position) > 144.0):
+			reset_prop()
 	if not held and global_position.y < -28.0 and state in [State.PARKED, State.WRECKED]:
 		reset_prop()
 	_tick_systems(delta)
@@ -141,6 +151,7 @@ func _physics_process(delta: float) -> void:
 	_update_engine(delta)
 	if state in [State.AI, State.DRIVEN] and not is_instance_valid(pilot):
 		release_pilot()
+	_approach_velocity = linear_velocity
 
 
 func _update_engine(delta: float) -> void:
@@ -167,7 +178,16 @@ func _tick_systems(_delta: float) -> void:
 
 
 func can_be_lifted() -> bool:
-	return not held and state in [State.PARKED, State.WRECKED]
+	return not held and state in [State.PARKED, State.AI, State.WRECKED]
+
+
+func pick_up() -> void:
+	if state == State.AI:
+		var previous: Node3D = pilot
+		release_pilot()
+		if is_instance_valid(previous):
+			pilot_displaced.emit(previous)
+	super.pick_up()
 
 
 func can_board() -> bool:
@@ -256,6 +276,9 @@ func _damaged(_amount: float) -> void:
 func _restore_effects() -> void:
 	_smoke.emitting = false
 	_flame.emitting = false
+	if kind == Kind.CAR:
+		for node: Node in $Visual.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).material_override = null
 
 
 func _wreck() -> void:
@@ -263,16 +286,51 @@ func _wreck() -> void:
 	_set_state(State.WRECKED)
 	command.clear()
 	access_pose = 0.0
-	VehicleArsenal.blast(get_world_3d(), global_position + Vector3.UP * 0.55, 7.5, 68.0, get_rid())
+	var point: Vector3 = global_position + Vector3.UP * 0.65
+	VehicleArsenal.blast(get_world_3d(), point, 7.5, 68.0, get_rid(), kind != Kind.CAR)
+	if kind == Kind.CAR:
+		_wreck_age = 0.0
+		_flame.emitting = false
+		_smoke.emitting = false
+		for node: Node in $Visual.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).material_override = CarCrashEffect.CHARRED
+		CarCrashEffect.spawn.call_deferred(get_parent() as Node3D, point)
 	destroyed.emit(self)
 	pilot = null
 
 
 func _vehicle_contact(body: Node) -> void:
 	var speed: float = linear_velocity.length()
+	var player: Antboy = body as Antboy
+	if player != null and not held:
+		var toward_player: Vector3 = (player.global_position - global_position).slide(Vector3.UP).normalized()
+		var approach: float = (_approach_velocity - player.velocity).dot(toward_player)
+		player.vehicle_impact.call_deferred(toward_player, approach, mass >= 1400.0)
+	if kind == Kind.CAR and body is Node3D and state != State.WRECKED:
+		var offset: Vector3 = (body as Node3D).global_position - global_position
+		var toward: Vector3 = offset.slide(Vector3.UP).normalized()
+		var relative: Vector3 = _approach_velocity
+		if body is RigidBody3D:
+			relative -= (body as RigidBody3D).linear_velocity
+		elif body is CharacterBody3D:
+			relative -= (body as CharacterBody3D).velocity
+		# World collision bodies can have a shared origin far from the actual contact.
+		speed = (_approach_velocity - linear_velocity).slide(Vector3.UP).length() if body is StaticBody3D else maxf(0.0, relative.dot(toward))
+		if speed > 1.5:
+			road_contacts += 1
+		if body.has_meta(&"traffic_controller") and speed > 12.0:
+			@warning_ignore("unsafe_cast")
+			var traffic: Node = body.get_meta(&"traffic_controller") as Node
+			traffic.call_deferred(&"external_collision", body, speed)
 	if _impact_cooldown <= 0.0 and speed > collision_damage_speed:
 		_impact_cooldown = 0.4
-		receiver.hit(minf(36.0, (speed - collision_damage_speed) * 4.5))
+		if kind == Kind.CAR and state != State.WRECKED:
+			CarCrashEffect.collision_sound(global_position, true)
+			hard_impact.emit(clampf(speed * 0.07, 0.45, 1.8))
+			if speed > 24.0:
+				apply_central_impulse(Vector3.UP * mass * 3.2)
+				apply_torque_impulse(global_basis.z * mass * 2.2)
+		receiver.hit(150.0 if kind == Kind.CAR and speed > 24.0 else minf(36.0, (speed - collision_damage_speed) * 4.5))
 		if state == State.DRIVEN:
 			Input.vibrate_handheld(26)
 	_on_contact(body, speed)

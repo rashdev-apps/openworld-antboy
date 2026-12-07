@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/vehicles/vehicle_director.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/vehicles/raycast_car.tscn" id="2"]
@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://src/world/training/practice_target.tscn" id="5"]
 
 [ext_resource type="PackedScene" path="res://assets/models/civic_motor_pool.glb" id="6"]
+[ext_resource type="PackedScene" path="res://src/vehicles/utility_truck.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://src/vehicles/delivery_van.tscn" id="8"]
 
 [node name="Vehicles" type="Node3D"]
 script = ExtResource("1")
@@ -21,6 +23,14 @@ rotation = Vector3(0, 3.141593, 0)
 
 [node name="HornetGunship" parent="." instance=ExtResource("4")]
 position = Vector3(180, 0.85, 183)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="UtilityTruck" parent="." instance=ExtResource("7")]
+position = Vector3(140.5, 0.76, 206)
+rotation = Vector3(0, 3.141593, 0)
+
+[node name="DeliveryVan" parent="." instance=ExtResource("8")]
+position = Vector3(188, 0.82, 196)
 rotation = Vector3(0, 3.141593, 0)
 
 [node name="GunneryRange" type="Node3D" parent="."]

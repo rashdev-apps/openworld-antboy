@@ -15,11 +15,18 @@ var state: State:
 var quality: Quality:
 	get:
 		return _quality
+var frame_rate_target: int:
+	get:
+		return _frame_rate_target
 
 var _state: State = State.BOOT
-var _quality: Quality = Quality.MEDIUM
+var _quality: Quality = Quality.LOW
+var _frame_rate_target: int = 60
 var _pause_reasons: Dictionary[StringName, bool] = {}
 var _paused_before_lock: bool = false
+var _render_seconds: float = 0.0
+var _render_frames: int = 0
+var _fast_windows: int = 0
 
 
 func _ready() -> void:
@@ -27,6 +34,37 @@ func _ready() -> void:
 	var profile: PlayerProfile = SaveManager.get_profile()
 	set_quality(profile.graphics_quality as Quality)
 	set_frame_rate_target(profile.frame_rate_target)
+	set_process(OS.has_feature("mobile"))
+
+
+func _process(delta: float) -> void:
+	if _state != State.PLAYING or _quality == Quality.HIGH or get_tree().paused:
+		_render_seconds = 0.0
+		_render_frames = 0
+		_fast_windows = 0
+		return
+	_render_seconds += minf(delta, 0.10)
+	_render_frames += 1
+	if _render_seconds < 1.6:
+		return
+	var milliseconds: float = _render_seconds * 1000.0 / _render_frames
+	_render_seconds = 0.0
+	_render_frames = 0
+	var budget: float = 1000.0 / float(_frame_rate_target)
+	var viewport: Window = get_tree().root
+	var next: float = viewport.scaling_3d_scale
+	if milliseconds > budget * 1.18:
+		next = maxf(0.55, next - 0.05)
+		_fast_windows = 0
+	elif milliseconds <= budget * 1.04:
+		_fast_windows += 1
+		if _fast_windows >= 5:
+			next = minf(0.65 if _quality == Quality.LOW else 0.75, next + 0.05)
+			_fast_windows = 0
+	else:
+		_fast_windows = 0
+	if not is_equal_approx(next, viewport.scaling_3d_scale):
+		viewport.scaling_3d_scale = next
 
 
 func set_state(next: State) -> void:
@@ -64,8 +102,14 @@ func set_time_scale(multiplier: float) -> void:
 
 
 func set_frame_rate_target(target: int) -> void:
-	if target in FRAME_RATE_TARGETS and Engine.max_fps != target:
-		Engine.max_fps = target
+	if target not in FRAME_RATE_TARGETS:
+		return
+	var refresh: float = DisplayServer.screen_get_refresh_rate()
+	var synchronized: bool = DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
+	# At native refresh, let the presentation driver pace frames without a second timer.
+	Engine.max_fps = 0 if synchronized and absf(refresh - float(target)) < 1.25 else target
+	if _frame_rate_target != target:
+		_frame_rate_target = target
 		frame_rate_changed.emit(target)
 
 
@@ -73,12 +117,12 @@ func set_quality(preset: Quality) -> void:
 	var viewport: Window = get_tree().root
 	match preset:
 		Quality.LOW:
-			viewport.scaling_3d_scale = 0.7
-			viewport.mesh_lod_threshold = 2.0
+			viewport.scaling_3d_scale = 0.65 if OS.has_feature("mobile") else 0.78
+			viewport.mesh_lod_threshold = 3.15 if OS.has_feature("mobile") else 2.25
 			viewport.msaa_3d = Viewport.MSAA_DISABLED
 		Quality.MEDIUM:
-			viewport.scaling_3d_scale = 0.85
-			viewport.mesh_lod_threshold = 1.25
+			viewport.scaling_3d_scale = 0.75 if OS.has_feature("mobile") else 0.85
+			viewport.mesh_lod_threshold = 2.0 if OS.has_feature("mobile") else 1.25
 			viewport.msaa_3d = Viewport.MSAA_DISABLED
 		Quality.HIGH:
 			viewport.scaling_3d_scale = 1.0
@@ -87,4 +131,7 @@ func set_quality(preset: Quality) -> void:
 		_:
 			return
 	_quality = preset
+	_render_seconds = 0.0
+	_render_frames = 0
+	_fast_windows = 0
 	quality_changed.emit(_quality)

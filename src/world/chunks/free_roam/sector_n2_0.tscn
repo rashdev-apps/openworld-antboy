@@ -1,0 +1,157 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/world/sector_n2_0.glb" id="1"]
+[ext_resource type="Script" path="res://src/world/open_world/world_chunk.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="C0"]
+size = Vector3(35.46830, 0.62000, 15.00000)
+
+[sub_resource type="BoxShape3D" id="C1"]
+size = Vector3(35.46830, 0.62000, 15.00000)
+
+[sub_resource type="BoxShape3D" id="C2"]
+size = Vector3(24.00000, 0.68000, 18.00000)
+
+[sub_resource type="BoxShape3D" id="C3"]
+size = Vector3(24.00000, 12.41000, 18.00000)
+
+[sub_resource type="BoxShape3D" id="C4"]
+size = Vector3(21.00000, 4.33333, 2.60000)
+
+[sub_resource type="BoxShape3D" id="C5"]
+size = Vector3(18.00000, 4.33333, 2.60000)
+
+[sub_resource type="BoxShape3D" id="C6"]
+size = Vector3(15.00000, 4.33333, 2.60000)
+
+[sub_resource type="BoxShape3D" id="C7"]
+size = Vector3(35.46830, 0.62000, 15.00000)
+
+[sub_resource type="BoxShape3D" id="C8"]
+size = Vector3(35.46830, 0.62000, 15.00000)
+
+[sub_resource type="BoxShape3D" id="C9"]
+size = Vector3(24.00000, 0.68000, 18.00000)
+
+[sub_resource type="BoxShape3D" id="C10"]
+size = Vector3(24.00000, 12.41000, 18.00000)
+
+[sub_resource type="BoxShape3D" id="C11"]
+size = Vector3(21.00000, 4.33333, 2.60000)
+
+[sub_resource type="BoxShape3D" id="C12"]
+size = Vector3(18.00000, 4.33333, 2.60000)
+
+[sub_resource type="BoxShape3D" id="C13"]
+size = Vector3(15.00000, 4.33333, 2.60000)
+
+[sub_resource type="BoxShape3D" id="C14"]
+size = Vector3(13.00000, 7.20000, 21.00000)
+
+[sub_resource type="BoxShape3D" id="C15"]
+size = Vector3(13.00000, 7.20000, 21.00000)
+
+[sub_resource type="BoxShape3D" id="C16"]
+size = Vector3(13.40000, 1.80000, 21.00000)
+
+[node name="sector_n2_0" type="Node3D"]
+script = ExtResource("2")
+tree_layout = PackedVector4Array(115.8, 0, 24, 1.15754, 115.8, 0, 99, 0.98843, 115.8, 0, 224, 1.23598, 140.2, 0, 24, 0.93696, 140.2, 0, 99, 0.8693, 140.2, 0, 174, 0.89287, 140.2, 0, 224, 1.10509, 184.54531, 0, 47.6938, 1.12101, 175.69267, 0, 45.64988, 0.99854, 196.41239, 0, 53.76518, 1.31289, 206.76766, 0, 28.30422, 1.4143, 176.2506, 0, 36.51116, 0.8514, 180.46504, 0, 32.3673, 1.08171, 211.53888, 0, 32.80827, 1.31678, 58.04401, 0, 224.04776, 0.92195, 65.78961, 0, 231.49165, 1.12185, 30.07852, 0, 229.35762, 1.27015, 63.06237, 0, 213.48172, 1.30816, 30.30727, 0, 202.82209, 1.47471, 59.24798, 0, 208.57374, 0.91942, 41.84329, 0, 228.68713, 1.37268, 47.41533, 0, 213.75369, 0.77284, 201.85101, 0, 204.29011, 0.94213, 208.25284, 0, 202.89352, 0.7904)
+grass_layout = PackedVector4Array(183.53924, 0.02, 47.50701, 1.42413, 183.98451, 0.02, 46.31788, 0.94765, 174.11384, 0.02, 47.17234, 1.1021, 176.48565, 0.02, 46.24127, 0.98219, 194.7178, 0.02, 51.80384, 0.98609, 196.71709, 0.02, 52.55425, 0.69218, 208.10257, 0.02, 30.18415, 1.274, 205.63118, 0.02, 26.65113, 0.73204, 175.27721, 0.02, 36.45961, 0.70498, 176.521, 0.02, 36.44741, 0.7512, 180.3299, 0.02, 31.51307, 1.2629, 180.38361, 0.02, 30.61254, 1.30889, 213.33218, 0.02, 33.22792, 1.20395, 212.88793, 0.02, 32.36035, 1.06366, 58.92022, 0.02, 222.76804, 1.09905, 59.20186, 0.02, 224.03091, 1.07252, 67.78223, 0.02, 233.03821, 0.9675, 67.81295, 0.02, 231.24599, 1.23511, 31.32715, 0.02, 228.6969, 1.00854, 31.57665, 0.02, 229.91833, 0.88511, 62.55825, 0.02, 211.30076, 0.72568, 62.29831, 0.02, 214.66468, 1.38635, 30.16928, 0.02, 201.22703, 0.86943, 29.15979, 0.02, 200.83717, 0.63937, 57.38955, 0.02, 208.49409, 0.9004, 58.77439, 0.02, 207.42057, 0.71728, 41.69293, 0.02, 228.56755, 1.21769, 41.42755, 0.02, 228.83331, 0.82966, 48.14628, 0.02, 212.01311, 0.73451, 47.75214, 0.02, 211.74801, 1.06402, 202.65985, 0.02, 202.81334, 0.64404, 201.11896, 0.02, 202.21054, 1.3929, 210.00055, 0.02, 203.35066, 1.30255, 208.84205, 0.02, 201.64742, 0.81296)
+lamp_layout = PackedVector4Array(119, 0.055, 56, -1.5708, 56, 0.055, 137, 0, 119, 0.055, 146, -1.5708, 146, 0.055, 137, 0, 119, 0.055, 198, -1.5708, 198, 0.055, 137, 0)
+vegetation_profile = &"ridge"
+
+[node name="Geometry" parent="." instance=ExtResource("1")]
+
+[node name="Collision" type="Node3D" parent="."]
+
+[node name="GroundProps" type="StaticBody3D" parent="Collision"]
+collision_mask = 0
+
+[node name="Climbable" type="StaticBody3D" parent="Collision" groups=["climb_surface"]]
+collision_mask = 0
+
+[node name="C0" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(21.50000, 6.32000, 43.00000)
+rotation = Vector3(0.00000, 0.00000, 0.37527)
+shape = SubResource("C0")
+
+[node name="C1" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(78.50000, 6.32000, 43.00000)
+rotation = Vector3(0.00000, 0.00000, -0.37527)
+shape = SubResource("C1")
+
+[node name="C2" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(50.00000, 12.75000, 43.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C2")
+
+[node name="C3" type="CollisionShape3D" parent="Collision/Climbable"]
+position = Vector3(50.00000, 6.20500, 43.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C3")
+
+[node name="C4" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(50.00000, 2.16667, 34.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C4")
+
+[node name="C5" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(50.00000, 6.50000, 34.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C5")
+
+[node name="C6" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(50.00000, 10.83333, 34.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C6")
+
+[node name="C7" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(170.50000, 6.32000, 218.00000)
+rotation = Vector3(0.00000, 0.00000, 0.37527)
+shape = SubResource("C7")
+
+[node name="C8" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(227.50000, 6.32000, 218.00000)
+rotation = Vector3(0.00000, 0.00000, -0.37527)
+shape = SubResource("C8")
+
+[node name="C9" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(199.00000, 12.75000, 218.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C9")
+
+[node name="C10" type="CollisionShape3D" parent="Collision/Climbable"]
+position = Vector3(199.00000, 6.20500, 218.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C10")
+
+[node name="C11" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(199.00000, 2.16667, 209.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C11")
+
+[node name="C12" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(199.00000, 6.50000, 209.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C12")
+
+[node name="C13" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(199.00000, 10.83333, 209.50000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C13")
+
+[node name="C14" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(62.00000, 3.60000, 174.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C14")
+
+[node name="C15" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(87.00000, 3.60000, 174.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C15")
+
+[node name="C16" type="CollisionShape3D" parent="Collision/GroundProps"]
+position = Vector3(74.50000, 6.30000, 174.00000)
+rotation = Vector3(0.00000, 0.00000, 0.00000)
+shape = SubResource("C16")

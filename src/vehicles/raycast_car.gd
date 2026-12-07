@@ -2,6 +2,8 @@ class_name RaycastCar
 extends SuspensionVehicle
 
 const WHEEL_NAMES: Array[String] = ["Wheel_FL", "Wheel_FR", "Wheel_RL", "Wheel_RR"]
+@export var alternate_visual: PackedScene
+@export var tall_hull: float = 0.0
 var _wheels: Array[Node3D] = []
 var _doors: Array[Node3D] = []
 var _wheel_health: PackedFloat32Array = PackedFloat32Array([100.0, 100.0, 100.0, 100.0])
@@ -13,6 +15,20 @@ var _fire_wait: float
 
 
 func _ready() -> void:
+	if alternate_visual != null:
+		var previous: Node3D = $Visual
+		var replacement: Node3D = alternate_visual.instantiate() as Node3D
+		replacement.position = previous.position
+		remove_child(previous)
+		previous.queue_free()
+		replacement.name = "Visual"
+		add_child(replacement)
+	if tall_hull > 0.0:
+		var hull: CollisionShape3D = $Hull
+		var shape: BoxShape3D = BoxShape3D.new()
+		shape.size = Vector3(1.86, tall_hull, 4.25)
+		hull.position.y = tall_hull * 0.5 - 0.25
+		hull.shape = shape
 	super._ready()
 	var model: Node3D = $Visual
 	for wheel_name: String in WHEEL_NAMES:
@@ -31,7 +47,7 @@ func _wheel_drive(index: int) -> float:
 	if _brake_level > 0.0 and not (command.brake and absf(_steer) > 0.25):
 		return 0.0
 	var drive: float = maxf(-0.65, command.throttle) if linear_velocity.dot(heading()) > -7.5 or command.throttle >= 0.0 else 0.0
-	return drive * (1.32 if command.boost and drive > 0.0 else 1.0) * (1.55 if index >= 2 else 0.45)
+	return drive * (1.8 if command.boost and drive > 0.0 else 1.0) * (1.55 if index >= 2 else 0.45)
 
 
 func _grip_factor(index: int) -> float:
@@ -47,7 +63,7 @@ func _brake_strength(speed: float) -> float:
 
 
 func _boost_speed() -> float:
-	return 1.36
+	return 1.46
 
 
 func _wheel_available(index: int) -> bool:
@@ -70,7 +86,8 @@ func _tick_systems(delta: float) -> void:
 	for index: int in _wheels.size():
 		var wheel: Node3D = _wheels[index]
 		if wheel != null:
-			wheel.position.y = _mounts[index].y - _wheel_drop[index] - model.position.y
+			var target: float = _mounts[index].y - _wheel_drop[index] - model.position.y
+			wheel.position.y = lerpf(wheel.position.y, target, 1.0 - exp(-delta * 20.0))
 			wheel.rotation = Vector3(-_spin, _steering_angle(index, forward_speed), 0.0)
 	for index: int in _doors.size():
 		var door: Node3D = _doors[index]
@@ -104,6 +121,10 @@ func damage_assembly(world_hit: Vector3, amount: float) -> void:
 
 func reset_prop() -> void:
 	super.reset_prop()
+	repair_assembly()
+
+
+func repair_assembly() -> void:
 	_wheel_health = PackedFloat32Array([100.0, 100.0, 100.0, 100.0])
 	for wheel: Node3D in _wheels:
 		if wheel != null:

@@ -5,6 +5,7 @@ const SHELL_SPEED: float = 79.0
 const SHELL_DROP: float = 9.8
 
 @onready var _tracer: MeshInstance3D = $Tracer
+@onready var _missile: Node3D = $Missile
 
 var _shot: VehicleArsenal.Shot
 var _velocity: Vector3
@@ -30,8 +31,11 @@ func launch(source: RID, direction: Vector3, shot: VehicleArsenal.Shot, target: 
 			speed = 52.0
 			_life = 5.0
 	_velocity = direction * speed
-	_tracer.scale = Vector3(0.7, 0.7, 1.45) if _shot == VehicleArsenal.Shot.GUN else Vector3(1.45, 1.45, 1.15)
+	_tracer.visible = _shot != VehicleArsenal.Shot.MISSILE
+	_tracer.scale = Vector3(1.0, 1.8, 1.0) if _shot == VehicleArsenal.Shot.GUN else Vector3(1.35, 0.75, 1.35)
+	_missile.visible = _shot == VehicleArsenal.Shot.MISSILE
 	_orient()
+	reset_physics_interpolation()
 	set_physics_process(true)
 
 
@@ -68,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	match _shot:
 		VehicleArsenal.Shot.GUN:
 			VehicleArsenal.strike(body, point, 19.0)
-			VehicleArsenal.burst(point, 0.34)
+			VehicleArsenal.burst(point, 0.65, false)
 		VehicleArsenal.Shot.SHELL, VehicleArsenal.Shot.MISSILE:
 			var shell: bool = _shot == VehicleArsenal.Shot.SHELL
 			VehicleArsenal.strike(body, point, 68.0 if shell else 53.0)

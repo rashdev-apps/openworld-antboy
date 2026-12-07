@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://cx002y4h7k5g5"
+path="res://.godot/imported/district_guides.dialogue-96c490d7644d1d875970ac650ca25c39.tres"
+
+[deps]
+
+source_file="res://src/npcs/district_guides.dialogue"
+dest_files=["res://.godot/imported/district_guides.dialogue-96c490d7644d1d875970ac650ca25c39.tres"]
+
+[params]
+
+defaults=true
