@@ -5,11 +5,12 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
 from build_character_assets import MODELS, build_armature, ground_animation
-from build_models import PALETTE, faced_plate, join_meshes, loft_z, material, tube
+from build_models import PALETTE, faced_plate, join_meshes, loft_z, material, panel, tube
 import rig_animate_antboy as actions
 from suit_geometry import glove_mesh, narrower_legs
 
@@ -17,9 +18,10 @@ PALETTE.update({
     "MidnightWool": ("20344B", .04, .87),
     "SatinNavy": ("102337", .12, .58),
     "ShirtIvory": ("E7DCC4", .0, .83),
-    "AntChitin": ("A33C30", .08, .48),
-    "AntDark": ("53221E", .07, .66),
-    "AntEye": ("F4B34E", .28, .24),
+    "AntChitin": ("934239", .07, .44),
+    "AntDark": ("4C211F", .04, .55),
+    "AntEye": ("222021", .16, .22),
+    "AntEyeRim": ("4C2C29", .14, .37),
 })
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -108,20 +110,60 @@ for sign, side in ((1,"L"),(-1,"R")):
         (-.392,sign*ankle,.026,.034,.039),(-.369,sign*ankle,.029,.033,.035),
     ], "SatinNavy", sides=14, shape=.86), "Foot."+side)
 
-oval("Chitin cranium",(0,.008,.338),(.101,.073,.079),"AntChitin","Head")
-oval("Facial plate",(0,-.040,.312),(.067,.067,.052),"AntDark","Head")
-oval("Pronounced brow",(0,-.046,.355),(.078,.035,.025),"AntChitin","Head")
-for sign in (-1,1):
-    oval("Eye socket",(sign*.063,-.049,.345),(.045,.038,.049),"SatinNavy","Head",sign*.34)
-    oval("Amber compound eye",(sign*.066,-.071,.346),(.035,.025,.037),"AntEye","Head",sign*.38)
-    welt("Mandible", [(sign*.041,-.088,.320),(sign*.073,-.075,.299),
-                      (sign*.044,-.109,.272),(sign*.010,-.117,.276),
-                      (sign*.036,-.115,.292)],"AntChitin","Head",.003)
-    joint = (sign*.082,-.008,.466)
-    nodes = [(sign*.038,.002,.399), joint, (sign*.126,-.066,.445)]
-    for (start,end), radius, tip in zip(zip(nodes,nodes[1:]), (.013,.011), (.010,.004)):
-        weight(tube("Elbowed antenna",start,end,radius,"AntChitin",sides=9,top_radius=tip),"Head")
-    oval("Antenna hinge",joint,(.011,.011,.011),"Copper","Head")
+# The crown, cheeks and tapered lower face form one continuous shell.
+weight(loft_z("Chitin head shell", [
+    (.267, 0, -.014, .033, .037), (.277, 0, -.014, .050, .053),
+    (.297, 0, -.007, .074, .064), (.323, 0, .003, .089, .071),
+    (.354, 0, .009, .096, .075), (.380, 0, .012, .089, .068),
+    (.403, 0, .015, .067, .050), (.419, 0, .019, .032, .027),
+    (.423, 0, .020, .009, .010),
+], "AntChitin", sides=24, shape=.92), "Head")
+welt("Clypeus", [
+    (-.028, -.074, .330), (0, -.086, .351), (.028, -.074, .330),
+    (.033, -.075, .302), (.020, -.086, .285), (0, -.090, .280),
+    (-.020, -.086, .285), (-.033, -.075, .302),
+], "AntDark", "Head", .003)
+
+# Curved lens nests into the side of the shell, with no raised pupil or light source.
+eye_outline = (
+    (.034,-.069,.354),(.040,-.068,.371),(.056,-.060,.379),(.082,-.035,.373),
+    (.092,-.024,.359),(.093,-.026,.341),(.080,-.046,.321),(.059,-.065,.318),
+    (.045,-.073,.328),(.036,-.074,.341),
+)
+for sign in (-1, 1):
+    rim = [(sign*x,y+.003,z) for x,y,z in eye_outline]
+    center = Vector((sign*.066,-.054,.351))
+    lens = [tuple(center + (Vector(point) - center) * .87 + Vector((0,-.002,0))) for point in rim]
+    vertices = [*rim, *lens, (sign*.066,-.072,.354)]
+    count = len(rim)
+    faces = []
+    for index in range(count):
+        after = (index+1) % count
+        faces += [(index,after,after+count,index+count),(index+count,after+count,count*2)]
+    eye = panel("Inset compound lens", vertices, faces, "AntEyeRim", None)
+    if sign > 0:
+        geometry = bmesh.new()
+        geometry.from_mesh(eye.data)
+        bmesh.ops.reverse_faces(geometry, faces=list(geometry.faces))
+        geometry.to_mesh(eye.data)
+        geometry.free()
+    eye.data.materials.append(material("AntEye"))
+    for face in eye.data.polygons:
+        face.material_index = 1 if len(face.vertices) == 3 else 0
+        face.use_smooth = True
+    weight(eye, "Head")
+    welt("Mandible", [(sign*x,y,z) for x,y,z in (
+        (.045,-.064,.305),(.057,-.038,.295),(.043,-.058,.270),
+        (.020,-.084,.261),(.007,-.092,.269),(.026,-.093,.281),(.033,-.080,.300),
+    )], "AntDark", "Head", .004)
+    roots = [(.039,-.023,.392),(.049,-.032,.427),(.069,-.039,.462),
+             (.083,-.065,.475),(.105,-.103,.465),(.115,-.126,.447)]
+    antenna = [Vector((sign*x,y,z)) for x,y,z in roots]
+    radii = [.010,.009,.0075,.0065,.005,.0027]
+    for index, (start,end) in enumerate(zip(antenna,antenna[1:])):
+        tint = "AntChitin" if index < 3 else "AntDark"
+        weight(tube("Tapered antenna",start,end,radii[index],tint,sides=10,top_radius=radii[index+1]),"Head")
+    oval("Antenna base", tuple(antenna[0]), (.014,.013,.010), "AntDark", "Head")
 
 mesh = join_meshes(pieces, "MidnightSuit")
 mesh.parent = rig

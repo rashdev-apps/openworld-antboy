@@ -5,6 +5,7 @@ const TREE: PackedScene = preload("res://assets/models/world/park_tree.glb")
 const REGIONAL_TREES: String = "res://assets/models/world/regional_trees.glb"
 const GRASS: PackedScene = preload("res://assets/models/world/park_grass.glb")
 const LAMP: PackedScene = preload("res://assets/models/world/streetlamp.glb")
+const CONTACT: Shader = preload("res://assets/shaders/ground_contact.gdshader")
 const GRASS_WIND: Shader = preload("res://assets/shaders/district_grass.gdshader")
 
 @export var tree_layout: PackedVector4Array = PackedVector4Array()
@@ -18,6 +19,7 @@ static var _meshes: Dictionary[String, Mesh] = {}
 static var _trunk_shapes: Dictionary[int, CylinderShape3D] = {}
 static var _lamp_shape: CylinderShape3D
 static var _grass_wind_material: ShaderMaterial
+static var _contact_mesh: QuadMesh
 var _lenses: MultiMeshInstance3D
 var _day_lens: StandardMaterial3D
 
@@ -27,10 +29,12 @@ static func release_shared_meshes() -> void:
 	_trunk_shapes.clear()
 	_lamp_shape = null
 	_grass_wind_material = null
+	_contact_mesh = null
 
 
 func _ready() -> void:
 	_batch_trees()
+	_batch_tree_shade()
 	var grass: MultiMeshInstance3D = _batch("Grass", _mesh_resource(GRASS, "Grass"), grass_layout, true, 62.0, false)
 	if grass != null and not vegetation_profile.is_empty():
 		if _grass_wind_material == null:
@@ -100,6 +104,23 @@ func _batch_trees() -> void:
 		if mesh == null:
 			mesh = _mesh_resource(TREE, "Tree")
 		_batch(variant + "s", mesh, buckets[variant], true, 195.0, true)
+
+
+func _batch_tree_shade() -> void:
+	if tree_layout.is_empty() or GameManager.quality != GameManager.Quality.LOW:
+		return
+	if _contact_mesh == null:
+		var shadow: ShaderMaterial = ShaderMaterial.new()
+		shadow.shader = CONTACT
+		shadow.set_shader_parameter(&"strength", 0.31)
+		_contact_mesh = QuadMesh.new()
+		_contact_mesh.orientation = PlaneMesh.FACE_Y
+		_contact_mesh.size = Vector2(3.7, 3.3)
+		_contact_mesh.material = shadow
+	var entries: PackedVector4Array = PackedVector4Array()
+	for tree: Vector4 in tree_layout:
+		entries.append(Vector4(tree.x + 0.42 * tree.w, tree.y + 0.028, tree.z + 0.33 * tree.w, tree.w))
+	_batch("TreeContact", _contact_mesh, entries, true, 98.0, false)
 
 
 func _build_prop_collision() -> void:

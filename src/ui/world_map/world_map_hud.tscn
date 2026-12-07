@@ -63,7 +63,7 @@ mouse_filter = 2
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -219.0
+offset_left = -205.0
 offset_top = 85.0
 offset_right = -28.0
 grow_horizontal = 0
@@ -83,7 +83,7 @@ theme_override_font_sizes/font_size = 15
 text = "15:12  ·  Clear"
 
 [node name="RadarMask" type="Control" parent="Root/Safe/RadarCard/Stack"]
-custom_minimum_size = Vector2(174, 174)
+custom_minimum_size = Vector2(161, 161)
 layout_mode = 2
 clip_contents = true
 mouse_filter = 2

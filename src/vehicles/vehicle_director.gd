@@ -127,11 +127,18 @@ func _find_call_placement(kind: int) -> Transform3D:
 	var frame: Basis = Basis.looking_at(forward, Vector3.UP)
 	var reach: float = 7.0 if kind == VehicleCatalog.Kind.HELICOPTER else 4.8
 	var directions: Array[Vector3] = [forward, right, -right, -forward,
-		(forward + right).normalized(), (forward - right).normalized()]
+		(forward + right).normalized(), (forward - right).normalized(),
+		(-forward + right).normalized(), (-forward - right).normalized()]
+	var distances: Array[float] = [reach, reach + 2.5, reach + 5.0]
+	if kind == VehicleCatalog.Kind.HELICOPTER:
+		# Check gaps between the plaza beds without weakening rotor or ground clearance.
+		for arc: int in [1, -1, 3, -3, 5, -5, 7, -7]:
+			directions.append(forward.rotated(Vector3.UP, float(arc) * PI / 8.0))
+		distances.append_array([reach + 7.5, reach + 10.0])
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var start: Vector3 = _player.global_position
 	var dimensions: Vector3 = VehicleCatalog.CLEARANCE[kind]
-	for distance: float in [reach, reach + 2.5, reach + 5.0]:
+	for distance: float in distances:
 		for direction: Vector3 in directions:
 			var top: Vector3 = start + direction * distance + Vector3.UP * 1.1
 			var ground: SurfaceContact = _player.ray(top, top - Vector3.UP * 3.8, 1)

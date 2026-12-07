@@ -38,6 +38,7 @@ func _run() -> void:
 	await _helicopter_test(air)
 	await _grab_and_guard_test()
 	await _camera_wall_test()
+	_pause_overlay_test()
 	await _run_and_combo_test()
 	await _vehicle_phone_test()
 	world.queue_free()
@@ -46,6 +47,26 @@ func _run() -> void:
 	_check(get_tree().get_nodes_in_group(&"vehicle_ordnance").is_empty(), "Leaving Free Roam returns ordnance to the pool")
 	print("PHASE 4 VEHICLE CHECKS " + ("FAILED" if failed else "PASSED"))
 	get_tree().quit(1 if failed else 0)
+
+
+func _pause_overlay_test() -> void:
+	var pause: Button = hud.get_node("%Pause") as Button
+	var resume: Button = hud.get_node("%Resume") as Button
+	var bay: Button = hud.get_node("%Bay") as Button
+	var restart: Button = hud.get_node("%Restart") as Button
+	var map: WorldMapHUD = world.get_node("WorldMapHUD/Root") as WorldMapHUD
+	var radar: Control = map.get_node("%RadarCard") as Control
+	_check(not bay.is_visible_in_tree() and not restart.is_visible_in_tree(), "Navigation actions are tucked into the pause menu")
+	var point: Vector2 = pause.get_global_rect().get_center()
+	_touch(point, 30, true)
+	_touch(point, 30, false)
+	_check(get_tree().paused and bay.is_visible_in_tree() and restart.is_visible_in_tree(), "Pause exposes the game menu")
+	map.open_map()
+	_check(not map.map_open and get_tree().paused and not radar.visible, "The minimap hides behind the pause menu")
+	point = resume.get_global_rect().get_center()
+	_touch(point, 30, true)
+	_touch(point, 30, false)
+	_check(not get_tree().paused and not resume.is_visible_in_tree() and radar.visible, "Touch Resume restores the HUD and world")
 
 
 func _run_and_combo_test() -> void:

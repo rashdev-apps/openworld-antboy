@@ -17,7 +17,7 @@ const LAMP_RANGE: float = 48.0
 
 var night: bool = false
 var weather: Weather = Weather.CLEAR
-var hour: float = 15.2
+var hour: float = 14.6
 var _visual_update: float = 0.0
 var _sky_refresh: float = 0.0
 var _lighting_elapsed: float = 0.0
@@ -104,7 +104,7 @@ func _update_light(delta: float) -> void:
 	var dusk: float = (1.0 - smoothstep(0.04, 0.38, absf(sun_direction.y))) * 0.86
 	var wanted_night: bool = sun_direction.y < -0.075
 	var weight: float = 1.0 - exp(-delta * 1.8)
-	var sun_gain: float = 1.09
+	var sun_gain: float = 1.17
 	if wanted_night != night:
 		night = wanted_night
 		night_changed.emit(night)
@@ -117,14 +117,14 @@ func _update_light(delta: float) -> void:
 	_sun.shadow_bias = lerpf(0.72, 0.32, smoothstep(0.16, 0.56, sun_direction.y))
 	_sun.shadow_opacity = smoothstep(0.045, 0.25, sun_direction.y)
 	_moon.light_energy = 0.39 * (1.0 - is_day)
-	var ambient: Color = Color(0.62, 0.69, 0.82).lerp(Color(0.93, 0.94, 0.96), is_day)
-	var ambient_energy: float = lerpf(0.63, 0.83, is_day)
+	var ambient: Color = Color(0.62, 0.69, 0.82).lerp(Color(0.81, 0.88, 0.97), is_day)
+	var ambient_energy: float = lerpf(0.64, 0.73, is_day)
 	if _underground:
 		ambient = Color(0.68, 0.58, 0.48)
 		ambient_energy = 0.88
 	_environment.ambient_light_color = _environment.ambient_light_color.lerp(ambient, weight)
 	_environment.ambient_light_energy = lerpf(_environment.ambient_light_energy, ambient_energy, weight)
-	var target_fog: float = 0.0029 if GameManager.quality != GameManager.Quality.HIGH else 0.0016
+	var target_fog: float = 0.0042 if GameManager.quality == GameManager.Quality.LOW else 0.0024
 	var target_clouds: float = 0.28
 	match weather:
 		Weather.FOG:
@@ -138,7 +138,7 @@ func _update_light(delta: float) -> void:
 	_fog = lerpf(_fog, target_fog, weight)
 	_clouds = lerpf(_clouds, target_clouds, weight)
 	_environment.fog_density = _fog
-	_environment.fog_light_color = Color(0.13, 0.19, 0.28).lerp(Color(0.52, 0.60, 0.68), is_day)
+	_environment.fog_light_color = Color(0.13, 0.19, 0.28).lerp(Color(0.52, 0.65, 0.75), is_day)
 	_rain.emitting = weather == Weather.RAIN and not _underground
 	_sky_refresh -= delta
 	if _sky_refresh <= 0.0:

@@ -15,7 +15,7 @@ const NO_POINTER: int = -3
 const MOUSE_LOOK: int = -1
 const MOUSE_ACTION: int = -2
 const PHONE_PAUSE_REASON: StringName = &"vehicle_phone"
-const PAD_RADIUS: float = 76.0
+const PAD_RADIUS: float = 70.0
 const DEAD_ZONE: float = 0.15
 
 @onready var _safe: Control = $Safe
@@ -31,7 +31,9 @@ const DEAD_ZONE: float = 0.15
 @onready var _state: Label = %State
 @onready var _notice: Label = %Notice
 @onready var _control_tip: Label = %ControlTip
-@onready var _paused_text: Label = %PausedText
+@onready var _pause_overlay: Control = %PauseOverlay
+@onready var _resume: Button = %Resume
+@onready var _title: Label = %Title
 
 @onready var _vehicle_use: Button = %VehicleUse
 @onready var _vehicle_panel: VBoxContainer = $Safe/VehicleActions
@@ -86,19 +88,20 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_update_safe_area)
 	GameManager.state_changed.connect(_state_changed)
 	_update_safe_area()
+	set_process(false)
 
 
 func _style_action_buttons() -> void:
-	var normal: StyleBoxFlat = _action_style(Color("#122431ea"), Color("#4d7585"), 15)
-	var hold: StyleBoxFlat = _action_style(Color("#287986"), Color("#8adbd9"), 15)
-	var fight: StyleBoxFlat = _action_style(Color("#e38454"), Color("#ffbf85"), 23)
-	var fight_hold: StyleBoxFlat = _action_style(Color("#ffc78d"), Color("#ffe0b7"), 23)
+	var normal: StyleBoxFlat = _action_style(Color("#10222fe9"), Color("#648797"), 12)
+	var hold: StyleBoxFlat = _action_style(Color("#235e70"), Color("#a1e8e6"), 12)
+	var fight: StyleBoxFlat = _action_style(Color("#e28b58"), Color("#ffd39a"), 17)
+	var fight_hold: StyleBoxFlat = _action_style(Color("#ffc78d"), Color("#ffe0b7"), 17)
 	var buttons: Array[Button] = []
 	buttons.assign(_buttons.keys())
-	buttons.append(_run)
+	buttons.append_array([_run, _phone_button, _pause, _resume, _restart, _bay])
 	buttons.append_array(_vehicle_buttons.keys())
 	for button: Button in buttons:
-		var primary: bool = button == %Melee
+		var primary: bool = button == %Melee or button == _resume
 		button.add_theme_stylebox_override("normal", fight if primary else normal)
 		button.add_theme_stylebox_override("hover", (fight_hold if primary else hold))
 		button.add_theme_stylebox_override("pressed", fight_hold if primary else hold)
@@ -116,7 +119,7 @@ func _action_style(fill: Color, border: Color, radius: int) -> StyleBoxFlat:
 	style.set_corner_radius_all(radius)
 	style.shadow_color = Color("#070e1788")
 	style.shadow_offset = Vector2(0.0, 2.0)
-	style.shadow_size = 4
+	style.shadow_size = 2
 	style.content_margin_left = 11
 	style.content_margin_right = 11
 	return style
@@ -236,7 +239,8 @@ func set_mounted_vehicle(vehicle: BaseVehicle) -> void:
 	turn.visible = air
 	_altitude_group.visible = air
 	if OS.has_feature("mobile"):
-		_control_tip.text = "Drag right to aim · Hold Lock for guided missiles" if air else ("Steer left · Hold Gas, Reverse or Nitro" if car else "Left stick to drive · Right drag to look")
+		_control_tip.visible = air
+		_control_tip.text = "Hold Lock for guided missiles"
 	elif air:
 		_control_tip.text = "WASD tilt · Q/E turn · Space/C altitude · G lock · F/X fire"
 	elif car:
@@ -250,15 +254,14 @@ func update_vehicle_status(vehicle: BaseVehicle) -> void:
 	_state.text = vehicle.display_name.to_upper()
 	_energy.value = 100.0 * vehicle.receiver.health / vehicle.receiver.maximum_health
 	_armor.value = 100.0 * vehicle.receiver.armor / maxf(1.0, vehicle.receiver.maximum_armor)
-	var status: String = "%d km/h    Hull %d%%    Armor %d%%" % [
-		roundi(vehicle.speed_kph()), roundi(_energy.value), roundi(_armor.value),
-	]
+	var status: String = "%d km/h  ·  %d%% hull" % [roundi(vehicle.speed_kph()), roundi(_energy.value)]
+	var prior_lock: Vector2 = _lock_screen
 	_lock_screen = Vector2.INF
 	if vehicle is RaycastCar and vehicle.has_controls() and vehicle.command.boost:
 		status += "    NITRO"
 	if vehicle is AttackHelicopter:
 		var helicopter: AttackHelicopter = vehicle as AttackHelicopter
-		status += "    Elev %d m    %s" % [
+		status += "\n%d m  ·  %s" % [
 			roundi(vehicle.global_position.y), "Missiles ready" if helicopter.missile_ready else "Reloading",
 		]
 		var target: AntboyTarget = helicopter.locked_target
@@ -268,8 +271,10 @@ func update_vehicle_status(vehicle: BaseVehicle) -> void:
 				_lock_screen = _player.view.camera.unproject_position(target.aim_point())
 		elif helicopter.lock_progress > 0.0:
 			status += "    Lock %d%%" % roundi(100.0 * helicopter.lock_progress)
-	_telemetry.text = status
-	queue_redraw()
+	if _telemetry.text != status:
+		_telemetry.text = status
+	if not prior_lock.is_equal_approx(_lock_screen) and (prior_lock.is_finite() or _lock_screen.is_finite()):
+		queue_redraw()
 
 
 func vehicle_action_pressed(action: VehicleAction) -> bool:
@@ -298,19 +303,16 @@ func show_activity_abandon(visible_now: bool) -> void:
 
 
 func _set_foot_tip() -> void:
-	_control_tip.text = (
-		"Drag left to move · Drag right to look" if OS.has_feature("mobile")
-		else "WASD to move · Shift to run · Right drag to look"
-	)
+	_control_tip.visible = not OS.has_feature("mobile")
+	_control_tip.text = "WASD to move · Shift to run · Right drag to look"
 
 
 func set_location(title: String) -> void:
-	var heading: Label = $Safe/Identity/Title
-	heading.text = title.to_upper()
+	_title.text = title.to_upper()
 
 
 func set_world_mode() -> void:
-	_restart.text = "Return"
+	_restart.text = "Return to Civic Plaza"
 	_health.show()
 
 
@@ -329,6 +331,7 @@ func set_wanted(stars: int) -> void:
 func _health_changed(value: float) -> void:
 	if value < _health.value:
 		_damage_flash = 0.24
+		set_process(true)
 	_health.value = value
 	queue_redraw()
 
@@ -341,6 +344,8 @@ func _process(delta: float) -> void:
 		_notice_time = maxf(0.0, _notice_time - delta)
 		if _notice_time == 0.0:
 			_notice.hide()
+	if _notice_time == 0.0 and _damage_flash == 0.0:
+		set_process(false)
 
 
 func _input(event: InputEvent) -> void:
@@ -406,41 +411,52 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	if _damage_flash > 0.0:
 		draw_rect(Rect2(Vector2(7, 7), size - Vector2(14, 14)), Color(1.0, 0.18, 0.12, _damage_flash * 2.7), false, 13.0)
-	var center: Vector2 = size * 0.5
-	var reticle: Color = Color(0.96, 0.82, 0.64, 0.78)
-	draw_line(center + Vector2(-9, 0), center + Vector2(-3, 0), reticle, 1.5, true)
-	draw_line(center + Vector2(3, 0), center + Vector2(9, 0), reticle, 1.5, true)
-	draw_line(center + Vector2(0, -9), center + Vector2(0, -3), reticle, 1.5, true)
-	draw_line(center + Vector2(0, 3), center + Vector2(0, 9), reticle, 1.5, true)
+	if _pause_overlay.visible:
+		return
+	if _reticle_visible():
+		var center: Vector2 = size * 0.5
+		var reticle: Color = Color(0.96, 0.82, 0.64, 0.78)
+		draw_line(center + Vector2(-9, 0), center + Vector2(-3, 0), reticle, 1.5, true)
+		draw_line(center + Vector2(3, 0), center + Vector2(9, 0), reticle, 1.5, true)
+		draw_line(center + Vector2(0, -9), center + Vector2(0, -3), reticle, 1.5, true)
+		draw_line(center + Vector2(0, 3), center + Vector2(0, 9), reticle, 1.5, true)
 	if _lock_screen.is_finite():
 		var locked: Color = Color(0.5, 0.94, 0.82, 1.0)
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			var point: Vector2 = _lock_screen + corner * 22.0
 			draw_line(point, point - Vector2(corner.x * 10.0, 0.0), locked, 2.0, true)
 			draw_line(point, point - Vector2(0.0, corner.y * 10.0), locked, 2.0, true)
-	if _move_pointer == NO_POINTER and OS.has_feature("mobile") and world_input_available():
-		var area: Rect2 = _safe.get_global_rect()
-		var pad: Vector2 = Vector2(area.position.x + 118.0, area.end.y - 142.0)
-		draw_circle(pad, PAD_RADIUS, Color(0.025, 0.058, 0.075, 0.52), true, -1.0, true)
-		draw_arc(pad, PAD_RADIUS, 0.0, TAU, 40, Color(0.64, 0.81, 0.88, 0.57), 2.0, true)
-		draw_circle(pad, 26.0, Color(0.7, 0.82, 0.86, 0.62), true, -1.0, true)
-	if _move_pointer != NO_POINTER:
-		draw_circle(_joystick, PAD_RADIUS, Color(0.035, 0.065, 0.08, 0.68), true, -1.0, true)
-		draw_arc(_joystick, PAD_RADIUS, 0.0, TAU, 48, Color(0.91, 0.68, 0.47, 0.56), 2.0, true)
-		draw_circle(_joystick + _knob, 28.0, Color(0.91, 0.61, 0.38, 0.9), true, -1.0, true)
+	var pressing: bool = _move_pointer != NO_POINTER
+	if not pressing and (not OS.has_feature("mobile") or not world_input_available()):
+		return
+	var area: Rect2 = _safe.get_global_rect()
+	var center_pad: Vector2 = _joystick if pressing else Vector2(area.position.x + 118.0, area.end.y - 136.0)
+	var ring_color: Color = Color("#7194a6a8") if pressing else Color("#7596a474")
+	draw_circle(center_pad, PAD_RADIUS, ring_color, true, -1, true)
+	draw_circle(center_pad, PAD_RADIUS - 2.0, Color("#102531e2" if pressing else "#10253192"), true, -1, true)
+	draw_circle(center_pad + (_knob if pressing else Vector2.ZERO), 24.0, Color("#a2dfd8e6" if pressing else "#a6bec18a"), true, -1, true)
+
+
+func _reticle_visible() -> bool:
+	return is_instance_valid(_vehicle) or (is_instance_valid(_player) and _player.powers.holding)
+
 
 
 func _start_pointer(position_in_view: Vector2, pointer: int, touch: bool) -> void:
+	if _pause_overlay.visible:
+		if _resume.get_global_rect().has_point(position_in_view) or _pause.get_global_rect().has_point(position_in_view):
+			_toggle_pause()
+		elif _restart.get_global_rect().has_point(position_in_view):
+			GameManager.resume_game()
+			_clear_pointers()
+			reset_requested.emit()
+		elif _bay.get_global_rect().has_point(position_in_view):
+			GameManager.resume_game()
+			_clear_pointers()
+			return_requested.emit()
+		return
 	if _pause.get_global_rect().has_point(position_in_view):
 		_toggle_pause()
-		return
-	if _restart.get_global_rect().has_point(position_in_view):
-		_clear_pointers()
-		reset_requested.emit()
-		return
-	if _bay.get_global_rect().has_point(position_in_view):
-		_clear_pointers()
-		return_requested.emit()
 		return
 	if get_tree().paused:
 		return
@@ -556,7 +572,7 @@ func _toggle_pause() -> void:
 
 func _state_changed(_previous: GameManager.State, current: GameManager.State) -> void:
 	var paused: bool = current == GameManager.State.PAUSED
-	_paused_text.visible = paused
+	_pause_overlay.visible = paused
 	_pause.text = "Resume" if paused else "Pause"
 	if paused:
 		_clear_pointers()
@@ -577,12 +593,14 @@ func _energy_changed(amount: float) -> void:
 
 func _held_changed(holding: bool) -> void:
 	_grab.text = "Throw" if holding else "Grab"
+	queue_redraw()
 
 
 func _feedback(message: String) -> void:
 	_notice.text = message
 	_notice.show()
 	_notice_time = 2.15
+	set_process(true)
 
 
 func _update_safe_area() -> void:

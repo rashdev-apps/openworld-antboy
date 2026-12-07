@@ -43,6 +43,7 @@ var _interaction_blocked: bool = false
 
 func set_interaction_blocked(blocked: bool) -> void:
 	_interaction_blocked = blocked
+	_update_radar_visibility()
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _ready() -> void:
 	var radar_key: Label = %RadarKey
 	radar_key.text = "Tap to open map" if OS.has_feature("mobile") else "Open map  ·  M"
 	get_viewport().size_changed.connect(_update_safe_area)
+	GameManager.state_changed.connect(_game_state_changed)
 	_update_safe_area()
 
 
@@ -69,7 +71,7 @@ func bind(navigation: WorldNavigation, player: Antboy) -> void:
 
 func set_loading(message: String) -> void:
 	_loading = not message.is_empty()
-	_radar_card.visible = not _loading
+	_update_radar_visibility()
 
 
 func set_climate(hour: String, weather_name: String) -> void:
@@ -78,12 +80,12 @@ func set_climate(hour: String, weather_name: String) -> void:
 
 
 func open_map() -> void:
-	if map_open or _interaction_blocked or _loading or _nav == null:
+	if map_open or _interaction_blocked or _loading or _nav == null or get_tree().paused:
 		return
 	_points.clear()
 	_panned = false
 	_full.show()
-	_radar_card.hide()
+	_update_radar_visibility()
 	_focus_player()
 	_update_sidebar()
 	visibility_toggled.emit(true)
@@ -93,9 +95,19 @@ func close_map() -> void:
 	if not map_open:
 		return
 	_full.hide()
-	_radar_card.visible = not _loading
+	_update_radar_visibility()
 	_points.clear()
 	visibility_toggled.emit(false)
+
+
+func _game_state_changed(_previous: GameManager.State, _current: GameManager.State) -> void:
+	_update_radar_visibility()
+
+
+func _update_radar_visibility() -> void:
+	var muted: bool = _loading or _interaction_blocked or GameManager.state == GameManager.State.PAUSED
+	_radar_card.visible = not map_open and not muted
+	set_process(_radar_card.visible or map_open)
 
 
 func _process(delta: float) -> void:
@@ -103,7 +115,7 @@ func _process(delta: float) -> void:
 		return
 	_refresh -= delta
 	if _refresh <= 0.0:
-		_refresh = 0.066
+		_refresh = 0.066 if map_open else 0.085
 		var canvas: WorldMapCanvas = _map if map_open else _radar
 		canvas.update_tracker(_player.global_position, _player.facing)
 
@@ -115,7 +127,7 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _nav == null or _loading or _interaction_blocked:
+	if _nav == null or _loading or _interaction_blocked or (get_tree().paused and not map_open):
 		return
 	if event.is_action_pressed(&"world_map"):
 		if map_open:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/ui/antboy_hud.gd" id="1"]
 [ext_resource type="Theme" path="res://src/ui/inspection_theme.tres" id="2"]
@@ -33,6 +33,22 @@ corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
 
+[sub_resource type="StyleBoxFlat" id="StatusPanel"]
+bg_color = Color(0.037, 0.061, 0.077, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.39, 0.46, 0.86)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+content_margin_left = 14.0
+content_margin_top = 9.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+
 [node name="HUD" type="CanvasLayer"]
 process_mode = 3
 
@@ -56,29 +72,38 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Identity" type="VBoxContainer" parent="Controls/Safe"]
-offset_left = 28.0
+[node name="StatusPanel" type="PanelContainer" parent="Controls/Safe"]
+layout_mode = 1
+offset_left = 27.0
 offset_top = 23.0
-offset_right = 250.0
+offset_right = 284.0
+offset_bottom = 25.0
 mouse_filter = 2
-theme_override_constants/separation = 5
+theme_override_styles/panel = SubResource("StatusPanel")
 
-[node name="Title" type="Label" parent="Controls/Safe/Identity"]
+[node name="Identity" type="VBoxContainer" parent="Controls/Safe/StatusPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Controls/Safe/StatusPanel/Identity"]
+unique_name_in_owner = true
 layout_mode = 2
 text = "TRAINING YARD"
 theme_override_fonts/font = ExtResource("3")
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 31
 theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 0.8)
 theme_override_constants/shadow_offset_y = 2
 
-[node name="State" type="Label" parent="Controls/Safe/Identity"]
+[node name="State" type="Label" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 layout_mode = 2
+visible = false
 text = "GUARD"
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(1, 0.74, 0.5, 1)
 
-[node name="Health" type="ProgressBar" parent="Controls/Safe/Identity"]
+[node name="Health" type="ProgressBar" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -89,7 +114,7 @@ value = 100.0
 show_percentage = false
 tooltip_text = "Antboy health"
 
-[node name="Energy" type="ProgressBar" parent="Controls/Safe/Identity"]
+[node name="Energy" type="ProgressBar" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 9)
@@ -99,7 +124,7 @@ value = 100.0
 show_percentage = false
 tooltip_text = "Ability energy"
 
-[node name="Armor" type="ProgressBar" parent="Controls/Safe/Identity"]
+[node name="Armor" type="ProgressBar" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -110,7 +135,7 @@ value = 100.0
 show_percentage = false
 tooltip_text = "Armor"
 
-[node name="Telemetry" type="Label" parent="Controls/Safe/Identity"]
+[node name="Telemetry" type="Label" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -119,7 +144,7 @@ theme_override_colors/font_color = Color(0.73, 0.93, 0.96, 1)
 theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 1)
 theme_override_constants/shadow_offset_y = 2
 
-[node name="Objective" type="Label" parent="Controls/Safe/Identity"]
+[node name="Objective" type="Label" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -128,7 +153,7 @@ theme_override_colors/font_shadow_color = Color(0.01, 0.023, 0.035, 1)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 16
 
-[node name="ObjectiveDetail" type="Label" parent="Controls/Safe/Identity"]
+[node name="ObjectiveDetail" type="Label" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -137,7 +162,7 @@ theme_override_colors/font_shadow_color = Color(0.01, 0.023, 0.035, 1)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 15
 
-[node name="Wanted" type="Label" parent="Controls/Safe/Identity"]
+[node name="Wanted" type="Label" parent="Controls/Safe/StatusPanel/Identity"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -166,22 +191,6 @@ focus_mode = 0
 text = "Phone"
 tooltip_text = "P"
 
-[node name="Bay" type="Button" parent="Controls/Safe/Nav"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(82, 44)
-mouse_filter = 2
-focus_mode = 0
-text = "Bay"
-
-[node name="Restart" type="Button" parent="Controls/Safe/Nav"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(82, 44)
-mouse_filter = 2
-focus_mode = 0
-text = "Restart"
-
 [node name="Pause" type="Button" parent="Controls/Safe/Nav"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -189,6 +198,7 @@ custom_minimum_size = Vector2(82, 44)
 mouse_filter = 2
 focus_mode = 0
 text = "Pause"
+tooltip_text = "Esc"
 
 [node name="VehicleUse" type="Button" parent="Controls/Safe"]
 unique_name_in_owner = true
@@ -489,7 +499,7 @@ layout_mode = 1
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 28.0
-offset_top = -55.0
+offset_top = -49.0
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 0.9)
 theme_override_constants/shadow_offset_y = 2
@@ -505,27 +515,67 @@ anchor_top = 0.81
 anchor_bottom = 0.81
 offset_left = -225.0
 offset_right = 225.0
+theme_override_font_sizes/font_size = 20
+theme_override_constants/outline_size = 5
+theme_override_colors/font_outline_color = Color(0.026, 0.046, 0.055, 1)
 horizontal_alignment = 1
 theme_override_colors/font_color = Color(1, 0.79, 0.54, 1)
 theme_override_colors/font_shadow_color = Color(0.01, 0.023, 0.03, 1)
 theme_override_constants/shadow_offset_y = 2
 
-[node name="PausedText" type="Label" parent="Controls/Safe"]
+[node name="PauseOverlay" type="ColorRect" parent="Controls"]
 unique_name_in_owner = true
 visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.025, 0.044, 0.060, 0.63)
+
+[node name="Center" type="CenterContainer" parent="Controls/PauseOverlay"]
 layout_mode = 1
-anchor_left = 0.5
-anchor_right = 0.5
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = -125.0
-offset_right = 125.0
-offset_top = -91.0
-horizontal_alignment = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="Controls/PauseOverlay/Center"]
+custom_minimum_size = Vector2(315, 0)
+mouse_filter = 2
+
+[node name="Choices" type="VBoxContainer" parent="Controls/PauseOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 11
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Controls/PauseOverlay/Center/Card/Choices"]
+layout_mode = 2
 theme_override_fonts/font = ExtResource("3")
-theme_override_font_sizes/font_size = 54
-theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.055, 0.9)
-theme_override_constants/shadow_offset_y = 3
-text = "PAUSED"
+theme_override_font_sizes/font_size = 42
+text = "Paused"
+
+[node name="Resume" type="Button" parent="Controls/PauseOverlay/Center/Card/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 56)
+mouse_filter = 2
+focus_mode = 0
+text = "Resume"
+
+[node name="Restart" type="Button" parent="Controls/PauseOverlay/Center/Card/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+mouse_filter = 2
+focus_mode = 0
+text = "Restart training"
+
+[node name="Bay" type="Button" parent="Controls/PauseOverlay/Center/Card/Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 54)
+mouse_filter = 2
+focus_mode = 0
+text = "Back to inspection bay"
 
 [node name="VehiclePhone" parent="Controls" instance=ExtResource("4")]

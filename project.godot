@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Antboy Simulator"
-config/version="0.5.9"
+config/version="0.6.0"
 run/main_scene="res://src/core/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://assets/textures/antboy_icon.svg"

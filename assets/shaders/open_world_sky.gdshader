@@ -22,8 +22,8 @@ void sky() {
 	vec3 direction = EYEDIR;
 	float horizon = pow(1.0 - clamp(direction.y, 0.0, 1.0), 2.4);
 	vec3 deep_night = vec3(0.05, 0.09, 0.18);
-	vec3 top = mix(deep_night, vec3(0.16, 0.38, 0.66), daylight);
-	vec3 edge = mix(vec3(0.14, 0.21, 0.34), vec3(0.64, 0.76, 0.82), daylight);
+	vec3 top = mix(deep_night, vec3(0.13, 0.34, 0.67), daylight);
+	vec3 edge = mix(vec3(0.14, 0.21, 0.34), vec3(0.66, 0.79, 0.90), daylight);
 	float toward_sun = max(dot(direction, sun_direction), 0.0);
 	edge = mix(edge, vec3(0.95, 0.44, 0.23), twilight * (0.35 + 0.6 * pow(toward_sun, 3.0)));
 	vec3 sky_color = mix(top, edge, horizon);
@@ -34,11 +34,11 @@ void sky() {
 		vec2 cloud_uv = direction.xz / max(0.19, direction.y + 0.24);
 		float shape = cloud_shape(cloud_uv * 2.8);
 		if (!lightweight) {
-			shape = shape * 0.63 + cloud_shape(cloud_uv * 7.7) * 0.37;
+			shape = mix(shape, cloud_shape(cloud_uv * 7.7 + vec2(0.4, -1.7)), 0.37);
 		}
 		float clouds = smoothstep(0.63 - cloud_cover * 0.28, 0.79 - cloud_cover * 0.19, shape);
 		clouds *= smoothstep(-0.04, 0.28, direction.y);
-		vec3 vapor = mix(vec3(0.085, 0.105, 0.16), vec3(0.75, 0.79, 0.79), daylight);
+		vec3 vapor = mix(vec3(0.085, 0.105, 0.16), vec3(0.80, 0.85, 0.90), daylight);
 		sky_color = mix(sky_color, vapor, clouds * (0.28 + cloud_cover * 0.59));
 		float star = step(0.9982, grain(floor(SKY_COORDS * vec2(1078.0, 590.0))));
 		sky_color += star * smoothstep(0.16, 0.42, direction.y) * (1.0 - daylight) * (1.0 - clouds) * 0.67;

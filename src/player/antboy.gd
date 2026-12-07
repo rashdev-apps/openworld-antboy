@@ -16,6 +16,7 @@ const HARD_LANDING_SPEED: float = 14.8
 
 @onready var view: AntboyCamera = $CameraRig
 @onready var suit: AntboyPose = $Suit
+@onready var _contact_shade: MeshInstance3D = $GroundContact
 @onready var powers: AntboyPowers = $Powers
 
 var riding: bool = false
@@ -87,6 +88,7 @@ func can_board_vehicle() -> bool:
 
 func begin_vehicle_ride() -> void:
 	riding = true
+	_contact_shade.hide()
 	powers.clear_active_abilities()
 	clear_controls()
 	velocity = Vector3.ZERO
@@ -223,6 +225,7 @@ func _physics_process(delta: float) -> void:
 	_damage_grace = maxf(0.0, _damage_grace - delta)
 	_read_keys()
 	if suit.ragdoll_active:
+		_contact_shade.hide()
 		_queued_actions.clear()
 		_update_ragdoll(delta)
 		powers.tick(delta)
@@ -240,6 +243,9 @@ func _physics_process(delta: float) -> void:
 		_facing = wish.normalized()
 	powers.tick(delta)
 	_move_free(wish, delta)
+	var grounded_shade: bool = GameManager.quality == GameManager.Quality.LOW and is_on_floor() and get_floor_normal().y >= 0.94
+	if _contact_shade.visible != grounded_shade:
+		_contact_shade.visible = grounded_shade
 	_update_model(delta)
 	powers.follow_held(delta)
 	view.follow(global_position, _up, delta, _dash_clock > 0.0)

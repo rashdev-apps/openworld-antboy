@@ -20,6 +20,8 @@ class SurfaceConfig:
 	var sharpness: float = 4.0
 
 
+const DISTRICT_SHADER: Shader = preload("res://assets/shaders/district_surfaces.gdshader")
+const DISTRICT_ATLAS: Texture2D = preload("res://assets/textures/pbr/district_material_atlas.jpg")
 const TEXTURE_ROOT: String = "res://assets/textures/pbr/processed/"
 const ROAD_BODY_COLORS: Dictionary[String, Color] = {
 	"CarPaint": Color("#c62b36"), "TrafficPaint": Color("#c62b36"),
@@ -35,7 +37,7 @@ var _configs: Dictionary[String, SurfaceConfig] = {}
 var _enhanced: Dictionary[int, Material] = {}
 var _road_surfaces: Dictionary[String, StandardMaterial3D] = {}
 var _ground_materials: Dictionary[String, Material] = {}
-var _facade_materials: Dictionary[String, StandardMaterial3D] = {}
+var _facade_materials: Dictionary[String, Material] = {}
 var _processed_meshes: Dictionary[int, bool] = {}
 var _window_materials: Array[StandardMaterial3D] = []
 var _window_energy: Array[float] = []
@@ -199,10 +201,16 @@ func _enhance(source: StandardMaterial3D, terrain: bool = false) -> Material:
 	var material_name: String = source.resource_name
 	if material_name in ["FacadePaint", "FacadeMetal", "FacadeGlass"]:
 		if not _facade_materials.has(material_name):
-			# Imported shared glTF materials can inherit the vertex-color flag from a different primitive.
-			var tinted: StandardMaterial3D = source.duplicate() as StandardMaterial3D
-			tinted.vertex_color_use_as_albedo = true
-			_facade_materials[material_name] = tinted
+			if material_name == "FacadePaint":
+				var tiled: ShaderMaterial = ShaderMaterial.new()
+				tiled.shader = DISTRICT_SHADER
+				tiled.set_shader_parameter(&"material_atlas", DISTRICT_ATLAS)
+				tiled.set_shader_parameter(&"finish_roughness", source.roughness)
+				_facade_materials[material_name] = tiled
+			else:
+				var tinted: StandardMaterial3D = source.duplicate() as StandardMaterial3D
+				tinted.vertex_color_use_as_albedo = true
+				_facade_materials[material_name] = tinted
 		return _facade_materials[material_name]
 	if ROAD_BODY_COLORS.has(material_name):
 		if not _road_surfaces.has(material_name):

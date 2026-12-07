@@ -42,11 +42,11 @@ PALETTE.update({
     "WaterEdge": ("8AB3B4", 0.08, 0.32), "Tunnel": ("6B6158", 0.0, 0.92),
     "Terracotta": ("A86A50", 0.0, .86), "Mullion": ("3D4C54", 0.18, .58),
     "GlazedTeal": ("4E828D", .22, .38), "GlassGold": ("A8915E", .18, .50),
-    "Paver": ("C0AE96", 0.0, .92), "PaverShade": ("A99A85", 0.0, .92),
+    "Paver": ("B4ABA0", 0.0, .92), "PaverShade": ("A49C90", 0.0, .92),
     "TunnelFloor": ("8C8377", 0.0, 0.86), "TunnelRib": ("A88E72", 0.07, 0.76),
     "Curb": ("C6BDAC", 0.0, 0.90), "Gutter": ("232A31", 0.05, 0.82),
-    "FoliageDeep": ("2A6337", 0.0, 0.80), "FoliageMid": ("458A3E", 0.0, 0.76),
-    "FoliageLight": ("7CBF47", 0.0, 0.70), "FlowerWarm": ("E3A34A", 0.0, 0.70),
+    "FoliageDeep": ("31513A", 0.0, 0.80), "FoliageMid": ("48734B", 0.0, 0.76),
+    "FoliageLight": ("77925C", 0.0, 0.70), "FlowerWarm": ("E3A34A", 0.0, 0.70),
     "FlowerPink": ("D97E86", 0.0, 0.70), "AwningCoral": ("C0563F", 0.0, 0.80),
     "AwningTeal": ("2F6F6B", 0.0, 0.80), "AwningCream": ("D8C49A", 0.0, 0.82),
     "MetalDark": ("28323A", 0.40, 0.50), "HazardYellow": ("E7B33C", 0.10, 0.50),
@@ -74,6 +74,19 @@ LANDMARKS = (
     ("market_stop", "market", "West Market Stop", "West Market", (-638, 0, 154), (-771, 73), "F2BC82"),
 )
 NAV_ROWS = {(-1, 1): (153, 207), (0, 1): (53, 109)}
+
+
+# Tile index and projected repeat size in metres. The atlas order matches build_world_atlas.py.
+SURFACE_TILES = {
+    **dict.fromkeys(("ConcreteWarm", "Sidewalk", "Curb", "Gutter", "Mullion", "IndustrialSlab"), (0, 4.0)),
+    **dict.fromkeys(("Road", "Asphalt"), (1, 4.5)),
+    **dict.fromkeys(("Stone", "Paver", "PaverShade", "TunnelFloor"), (2, 3.2)),
+    **dict.fromkeys(("Terracotta", "CopperRust", "RedBrick", "Brick", "OldBrick"), (3, 5.0)),
+    **dict.fromkeys(("Marsh", "Grass", "Leaf", "LeafLight"), (4, 6.5)),
+    **dict.fromkeys(("ForestSoil", "FieldSoil", "MudTrack", "Sand", "RockFace", "GravelTrack"), (5, 6.0)),
+    **dict.fromkeys(("Wood", "BenchWood"), (6, 2.4)),
+    **dict.fromkeys(("MetalBlue", "MetalDark", "MetalSheet", "RoofSteel", "CargoGreen"), (7, 4.0)),
+}
 
 
 @dataclass
@@ -456,6 +469,15 @@ def downtown(cell, rng):
             banner_pole(cell, x, z, flip)
         cell.lamps.append((192.6, 0.051, 167, math.pi / 2))
         cell.lamps.append((156.0, 0.18, 167, -math.pi / 2))
+        # A planted border fills the setback between the avenue and the plaza.
+        # Leave the east sidewalk and the gaps between beds clear.
+        for z in (152.0, 167.0, 186.0):
+            cell.box(142.0, .16, z, 3.15, .32, 9.1, "Stone", solid=True)
+            cell.box(142.0, .365, z, 2.89, .10, 8.84, "Grass")
+            for offset in (-3.2, -1.8, 1.8, 3.2):
+                cell.box(142.0, .54, z + offset, 1.60, .32, .88, "FoliageDeep", far=False)
+                cell.box(141.8, .72, z + offset, 1.24, .16, .69, "FoliageMid", far=False)
+            cell.trees.append((142.0, .41, z, .96))
         for x, z in ((155, 151), (187, 151), (155, 191), (187, 191)):
             cell.box(x, 0.25, z, 6.4, 0.47, 6.4, "Stone", solid=True)
             cell.box(x, 0.51, z, 5.4, 0.12, 5.4, "Grass")
@@ -464,6 +486,13 @@ def downtown(cell, rng):
             cell.trees.append((x, 0.04, z, 1.05))
         for x, z in ((163.0, 153.2), (179.0, 153.2), (163.0, 175.0), (179.0, 175.0)):
             cell.lamps.append((x, 0.051, z, math.pi / 2))
+        for x, z in ((155, 151), (187, 151), (155, 191), (187, 191)):
+            for shift in (-1.65, 0, 1.65):
+                for side in (-1, 1):
+                    cell.box(x + shift, .61, z + side * 1.94, 1.08, .12, .42, "FoliageDeep", far=False)
+                    for petal in (-.29, .19):
+                        cell.box(x + shift + petal, .73, z + side * 1.93, .13, .16, .14,
+                                 "FlowerWarm" if side > 0 else "FlowerPink", far=False)
         cell.box(171, 0.031, 149, 24, 0.035, 0.18, "Paint", far=False)
 
 
@@ -767,7 +796,13 @@ class Geometry:
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(self.vertices, [], self.faces)
         if batch_palette:
-            colors = mesh.color_attributes.new(name="FacadeColor", type="BYTE_COLOR", domain="CORNER")
+            mesh.update()
+            mesh.uv_layers.new(name="SurfaceUV")
+            mesh.uv_layers.new(name="MaterialTile")
+            mesh.color_attributes.new(name="FacadeColor", type="BYTE_COLOR", domain="CORNER")
+            texture_uv = mesh.uv_layers["SurfaceUV"].uv
+            tile_uv = mesh.uv_layers["MaterialTile"].uv
+            colors = mesh.color_attributes["FacadeColor"]
             shader_slots = {}
             for polygon, key in zip(mesh.polygons, self.face_mats):
                 source = material(key)
@@ -796,8 +831,16 @@ class Geometry:
                         mesh.materials.append(batch)
                 polygon.material_index = shader_slots[slot]
                 tint = source.diffuse_color if slot != key else (1, 1, 1, 1)
+                normal = polygon.normal
+                axes = (0, 1) if abs(normal.z) > .48 else ((0, 2) if abs(normal.y) > abs(normal.x) else (1, 2))
+                tile, repeat = SURFACE_TILES.get(key, (0, 4.0) if slot == "FacadePaint" else (7, 3.6))
+                # Lower-facing surfaces and recesses receive a small baked ambient-darkening term.
+                shade = .90 + .10 * max(0.0, normal.z) if slot != key else 1.0
                 for corner in polygon.loop_indices:
-                    colors.data[corner].color = tint
+                    point = mesh.vertices[mesh.loops[corner].vertex_index].co
+                    texture_uv[corner].vector = (point[axes[0]] / repeat, point[axes[1]] / repeat)
+                    tile_uv[corner].vector = ((tile % 4 + .5) / 4, 1 - (tile // 4 + .5) / 2)
+                    colors.data[corner].color = (*[channel * shade for channel in tint[:3]], 1.0)
         else:
             slots = list(dict.fromkeys(self.face_mats))
             for key in slots:
@@ -1282,8 +1325,16 @@ if __name__ == "__main__":
     for directory in (MODELS, SCENES, MAPS, WORLD):
         directory.mkdir(parents=True, exist_ok=True)
     new_only = "--new-sectors" in sys.argv
-    sectors_only = "--sectors-only" in sys.argv
-    cells = [build_cell(x, z) for z in range(NORTH, SOUTH + 1) for x in range(WEST, LAST + 1)]
+    plaza_only = "--civic-plaza" in sys.argv
+    sectors_only = plaza_only or "--sectors-only" in sys.argv
+    props_only = "--props-only" in sys.argv
+    if props_only:
+        render_props()
+        render_regional_vegetation()
+        sys.exit(0)
+    cells = [build_cell(0, 0)] if plaza_only else [
+        build_cell(x, z) for z in range(NORTH, SOUTH + 1) for x in range(WEST, LAST + 1)
+    ]
     for sector in cells:
         if new_only and FIRST <= sector.x <= LAST and FIRST <= sector.z <= LAST:
             continue

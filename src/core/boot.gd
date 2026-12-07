@@ -10,7 +10,7 @@ const MODELS: Array[PackedScene] = [
 	preload("res://assets/models/helicopter.glb"),
 ]
 const DESCRIPTIONS: Array[String] = [
-	"A midnight-blue suit, copper tie, and amber compound eyes.",
+	"A midnight-blue suit and copper tie with a sculpted ant head.",
 	"Low-slung bodywork with flared wheel arches and a wraparound canopy.",
 	"Sloped armor over heavy tracks and a low-profile turret.",
 	"Tandem cockpit with a swept tail and four-blade main rotor.",
